@@ -1,5 +1,5 @@
 {
-  "name": "@itsaorg/ts-blueprint",
-  "entryPoints": ["../src/index.ts"],
+  "name": "com-udawg-tpl-nextjs",
+  "entryPoints": ["../src/lib/amount.ts", "../src/lib/api.ts", "../src/lib/api-error.ts"],
   "out": "../docs"
 }

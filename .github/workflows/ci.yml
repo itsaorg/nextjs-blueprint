@@ -2,7 +2,9 @@
 # 🧪 CI — continuous integration on every push/PR to main and develop
 # =============================================================================
 # 📌 Purpose: run `npm run check` (tsc:typecheck → prettier:check → eslint:lint
-#    → layout:check → vitest:run → tsc:build). Does NOT publish to npm.
+#    → layout:check → vitest:run → next:build). Publishes nothing.
+# 🔁 Moves to UdawgOrg/com-udawg-infra reusable-ci.yml (TEMPLATES §2) once
+#    INFRA-05 ships it.
 # ▶️ Example trigger: push a commit to `main`, or open a PR into `develop`.
 # =============================================================================
 
@@ -34,5 +36,3 @@ jobs:
       - uses: ./.github/actions/setup
       # ✅ check: full CI gate via package.scripts → .devenv
       - run: npm run check
-      # 📦 pack smoke: dry-run tarball must include dist/ (prepublish shape)
-      - run: npm run npm:pack:smoke
