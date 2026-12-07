@@ -16,6 +16,10 @@ COPY package.json package-lock.json ./
 #    git checkout, neither of which exists at this layer or matters in an image.
 RUN npm clean-install --ignore-scripts
 COPY . .
+# 📈 NEXT_PUBLIC_ANALYTICS: www and dapp set 1 (here or with --build-arg);
+#    admin leaves it empty, so the tracker tag is never built in (D19).
+ARG NEXT_PUBLIC_ANALYTICS=""
+ENV NEXT_PUBLIC_ANALYTICS=$NEXT_PUBLIC_ANALYTICS
 RUN npm run build
 
 FROM scratch AS assets
