@@ -103,7 +103,11 @@
     "next:dev": "node .devenv/deps/next/dev.mjs",
     "next:serve": "node .devenv/deps/next/serve.mjs",
     "npm:deps:add": "node .devenv/tools/npm/deps/add.mjs",
-    "gh:project:status": "node .devenv/tools/gh/project/status.mjs"
+    "gh:project:status": "node .devenv/tools/gh/project/status.mjs",
+    "gh:repo:bootstrap": "node .devenv/tools/gh/repo/bootstrap.mjs",
+    "git:develop:publish": "node .devenv/tools/git/develop/publish.mjs",
+    "docker:assets:build": "node .devenv/tools/docker/assets/build.mjs",
+    "docker:assets:verify": "node .devenv/tools/docker/assets/verify.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

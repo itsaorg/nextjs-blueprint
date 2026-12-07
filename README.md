@@ -25,8 +25,8 @@ Each app is a Next.js static export (`output: "export"`, D12). `next build` writ
 
 ## 🚀 1. Creating an App
 
-1. On GitHub, I open this repository and choose **Use this template** in `UdawgOrg`, with the app's name (`com-udawg-www`, `com-udawg-admin`, or `com-udawg-dapp`).
-2. I clone it into `com.udawg/` beside the other repositories and run `npm run setup`.
+1. From this clone I run `npm run gh:repo:bootstrap -- <name>` with the app's name (`com-udawg-www`, `com-udawg-admin`, or `com-udawg-dapp`). It creates the private repo in `UdawgOrg` from this template and allows merge commits only. `--dry-run` prints the `gh` commands first.
+2. I clone it into `com.udawg/` beside the other repositories, run `npm run setup`, then `npm run git:develop:publish` once so `origin/develop` exists for `gf:feature:start`.
 3. I set the name, description, and repository URLs in `package.json`, `NOTICE`, and `.github/CITATION.cff`, and append the app's own `## 🎯 This Repository` section to `.claude/CLAUDE.md`.
 4. `www` and `dapp` delete `src/app/analytics/`. `admin` keeps it: it is the analytics globe at `admin.udawg.com/analytics/`.
 5. `www` and `dapp` build with `NEXT_PUBLIC_ANALYTICS=1`. `admin` leaves it unset (D19).
@@ -50,9 +50,15 @@ Every command runs through `npm run` or a `.devenv` script. The blueprint script
 | `npm run check`                       | `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, then `next:build`. |
 | `npm run npm:deps:add -- <spec>`      | Adds or upgrades a dependency and its lockfile entry (`-- --save-dev <spec>` for tooling).         |
 | `npm run gh:project:status -- <n> <>` | Moves issue `<n>` to a column on the UpDawg Platform board.                                        |
+| `npm run gh:repo:bootstrap -- <name>` | Creates `UdawgOrg/<name>` from this template with merge commits only (`--template` marks it one).  |
+| `npm run git:develop:publish`         | First push of `develop` to `origin` on a new repo. Skips when it already exists.                   |
+| `npm run docker:assets:build`         | Builds the `assets` image as `<package name>:local` (`-- --analytics` for www and dapp).           |
+| `npm run docker:assets:verify`        | Copies `/out` out of the image and checks `index.html`, `404.html`, `_next/`, `analytics/`.        |
 | `npm run clean:out` / `clean:next`    | Removes `out/` or `.next/`.                                                                        |
 
 ## 📦 4. Release
+
+Before a tag, `npm run docker:assets:build` and `npm run docker:assets:verify` build and check the same image locally in Docker Desktop. `www` and `dapp` set `ARG NEXT_PUBLIC_ANALYTICS="1"` in their `Dockerfile`, so the release image carries the tracker tag.
 
 A `v*` tag runs `.github/workflows/release.yml`, which calls the `com-udawg-infra` reusable release with `kind: assets`. It runs `npm run check`, builds the `Dockerfile` `assets` target, pushes `ghcr.io/udawgorg/<repo>:<tag>`, and runs `npm run deploy:static -- <app> <tag>` on the Swarm manager. `npm run deploy:static:rollback` puts the previous version back.
 
