@@ -1,60 +1,21 @@
 # =============================================================================
-# 🚀 release — publish to npm + GitHub Release on version tags
+# 🚀 release — assets-only image on version tags
 # =============================================================================
-# 📌 Purpose: on `v*` tag push, `npm run check`, then `npm run npm:release`
-#    (tsc:build + npm:publish:worker with OIDC provenance), then
-#    `gh release create` with generated notes.
-# 🔐 Trusted Publishing binds to THIS filename (`release.yml`).
-# ▶️ Example trigger: `git push origin v0.1.0` after git-flow release finish.
+# 📌 Purpose: on a `v*` tag, the com-udawg-infra reusable release runs
+#    `npm run check`, builds the Dockerfile `assets` target (FROM scratch with
+#    /out), pushes it to ghcr.io, and runs `npm run deploy:static` on the
+#    Swarm manager. Static apps use `kind: assets` (TEMPLATES §2 and §7).
+# ▶️ Example trigger: `npm run git:tag:version -- --push` after a release merge.
 # =============================================================================
 
-# 🏷️ name: workflow display name
 name: release
-
-# 🔔 on: events that start this workflow
 on:
-  # 📤 push: run when refs are pushed
   push:
-    # 🏷️ tags: only tags matching the glob
-    tags:
-      # ✅ "v*": e.g. v0.1.0
-      - "v*"
-
-# 🔐 permissions: token scopes for this workflow
-permissions:
-  # 📝 contents: write — create GitHub Releases
-  contents: write
-  # 🪪 id-token: write — npm Trusted Publishing (OIDC)
-  id-token: write
-
-# 🧩 jobs: named work units
+    tags: ["v*"]
 jobs:
-  # 🆔 release: single publish job
   release:
-    # 🖥️ runs-on: GitHub-hosted runner image
-    runs-on: ubuntu-latest
-    # 📋 steps
-    steps:
-      # ⬇️ checkout: clone at the pushed tag
-      - uses: actions/checkout@v7
-      # 🧰 setup: Node from .nvmrc + npm clean-install
-      - uses: ./.github/actions/setup
-      # ✅ check: full CI gate
-      - id: check
-        run: npm run check
-      # 🚢 npm:release: build + publish worker (registry-aware dist-tag)
-      - id: publish
-        run: npm run npm:release
-      # 📢 Create GitHub Release even when publish fails (after check passed)
-      - name: Create GitHub Release
-        if: ${{ always() && steps.check.outcome == 'success' }}
-        # 🔑 env: GH_TOKEN for gh CLI
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # 🏷️ GITHUB_REF_NAME: tag name; tolerate existing release
-        run: |
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            echo "GitHub Release ${GITHUB_REF_NAME} already exists — skipping create."
-          else
-            gh release create "${GITHUB_REF_NAME}" --generate-notes --verify-tag
-          fi
+    uses: UdawgOrg/com-udawg-infra/.github/workflows/reusable-release.yml@main
+    with:
+      image: ${{ github.event.repository.name }}
+      kind: assets
+    secrets: inherit

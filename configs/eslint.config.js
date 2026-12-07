@@ -1,7 +1,8 @@
 /** ==============================================================
  * 🧹 ESLint config
  * ---------------------------------------------------------------
- * Flat config for TypeScript, JavaScript, and Prettier.
+ * Flat config for TypeScript, React (hooks), Next.js, JavaScript,
+ * and Prettier.
  *
  * HOW TO RUN:
  *   npm run eslint:lint
@@ -15,12 +16,16 @@
 import { fileURLToPath } from "node:url";
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
+import nextPlugin from "@next/eslint-plugin-next";
 import prettier from "eslint-plugin-prettier";
+import reactHooks from "eslint-plugin-react-hooks";
 import prettierConfig from "./.prettierrc.json" with { type: "json" };
 
 export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
+  nextPlugin.configs["core-web-vitals"],
+  reactHooks.configs.flat.recommended,
   {
     languageOptions: {
       parserOptions: {
@@ -44,5 +49,15 @@ export default tseslint.config(
       },
     },
   },
-  { ignores: ["dist/**", "coverage/**", "docs/**", "node_modules/**"] },
+  {
+    ignores: [
+      "dist/**",
+      "coverage/**",
+      "docs/**",
+      "node_modules/**",
+      "out/**",
+      ".next/**",
+      "next-env.d.ts",
+    ],
+  },
 );
