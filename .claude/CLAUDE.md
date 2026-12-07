@@ -72,3 +72,4 @@ SPDX-License-Identifier: Apache-2.0
 - Every call to `api.udawg.com` or `auth.udawg.com` goes through `apiFetch` in `src/lib/api.ts`, which always sends `credentials: "include"`. Amounts go through `src/lib/amount.ts` (`parseBaseUnits`, `formatSun`, `formatUdawgBase`).
 - `src/app/analytics/` is the admin globe page. `www` and `dapp` delete it after they are created from this template.
 - A new app repo starts with `npm run gh:repo:bootstrap -- <name>`, then `npm run setup` and `npm run git:develop:publish` in the clone. `npm run docker:assets:build` and `npm run docker:assets:verify` build and check the assets image before a release.
+- A `v*` tag runs `release.yml` in this repo: `npm run check`, then `docker:assets:build`, `docker:assets:verify`, and `docker:assets:push` to `ghcr.io/udawgorg/<repo>:<tag>` and `:latest`, then the GitHub Release. It moves to the `com-udawg-infra` reusable release (`kind: assets`) when INFRA-05 ships it.
