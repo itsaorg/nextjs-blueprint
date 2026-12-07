@@ -107,7 +107,8 @@
     "gh:repo:bootstrap": "node .devenv/tools/gh/repo/bootstrap.mjs",
     "git:develop:publish": "node .devenv/tools/git/develop/publish.mjs",
     "docker:assets:build": "node .devenv/tools/docker/assets/build.mjs",
-    "docker:assets:verify": "node .devenv/tools/docker/assets/verify.mjs"
+    "docker:assets:verify": "node .devenv/tools/docker/assets/verify.mjs",
+    "docker:assets:push": "node .devenv/tools/docker/assets/push.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

@@ -14,39 +14,178 @@
 -->
 <h1 id="🖼️-updawg-nextjs-template-" class="tsd-anchor-link">🖼️ UpDawg Next.js Template (<code>com-udawg-tpl-nextjs</code>)<a href="#🖼️-updawg-nextjs-template-" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
 <p>This is the GitHub template I use to create the three static UpDawg front ends: <code>com-udawg-www</code> (<code>udawg.com</code>), <code>com-udawg-admin</code> (<code>admin.udawg.com</code>), and <code>com-udawg-dapp</code> (<code>dapp.udawg.com</code>). It is derived from <a href="https://github.com/itsaorg/ts-blueprint"><code>itsaorg/ts-blueprint</code></a> and keeps its <code>.devenv</code>, Husky, Changesets, Git Flow scripts, and <code>npm run check</code>.</p>
-<p>Each app is a Next.js static export (<code>output: &quot;export&quot;</code>, D12). <code>next build</code> writes a plain <code>out/</code> folder with no server code and no API routes. The release image is <code>FROM scratch</code> with only <code>/out</code>, and NGINX serves it from a read-only volume on <code>com-udawg-edge-vps-1</code>. The design lives in <code>com-udawg-infra</code> (<code>TEMPLATES.md</code> §7 and <code>PLAN.md</code> §4.3).</p>
+<p>Each app is a Next.js 16 static export (<code>output: &quot;export&quot;</code>, decision D12). <code>next build</code> writes a plain <code>out/</code> folder with no server code and no API routes. A <code>v*</code> tag ships that folder as an assets-only image (<code>FROM scratch</code> with <code>/out</code>), and NGINX serves it from a read-only volume on <code>com-udawg-edge-vps-1</code>. The design lives in <code>com-udawg-infra</code> (<code>TEMPLATES.md</code> §7, <code>PLAN.md</code> §4.3).</p>
 <hr>
 <h2 id="📑-table-of-contents" class="tsd-anchor-link">📑 Table of Contents<a href="#📑-table-of-contents" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><a href="#%EF%B8%8F-updawg-nextjs-template-com-udawg-tpl-nextjs">🖼️ UpDawg Next.js Template (<code>com-udawg-tpl-nextjs</code>)</a>
 <ul>
 <li><a href="#-table-of-contents">📑 Table of Contents</a></li>
-<li><a href="#-1-creating-an-app">🚀 1. Creating an App</a></li>
-<li><a href="#-2-auth-amounts-and-analytics">🔒 2. Auth, Amounts, and Analytics</a></li>
-<li><a href="#-3-scripts">🧭 3. Scripts</a></li>
-<li><a href="#-4-release">📦 4. Release</a></li>
-<li><a href="#-5-layout">📁 5. Layout</a></li>
+<li><a href="#%EF%B8%8F-1-where-the-template-sits">🗺️ 1. Where the Template Sits</a></li>
+<li><a href="#-2-creating-an-app">🚀 2. Creating an App</a></li>
+<li><a href="#-3-session-cookie-and-api-calls">🔒 3. Session Cookie and API Calls</a></li>
+<li><a href="#-4-amounts-as-bigint">💰 4. Amounts as <code>bigint</code></a></li>
+<li><a href="#-5-analytics">📈 5. Analytics</a></li>
+<li><a href="#-6-scripts">🧭 6. Scripts</a></li>
+<li><a href="#-7-git-flow">🌿 7. Git Flow</a></li>
+<li><a href="#-8-ci-and-release">✅ 8. CI and Release</a></li>
+<li><a href="#-9-the-assets-image">🐳 9. The Assets Image</a></li>
+<li><a href="#-10-layout">📁 10. Layout</a></li>
 </ul>
 </li>
 </ul>
 <hr>
-<h2 id="🚀-1-creating-an-app" class="tsd-anchor-link">🚀 1. Creating an App<a href="#🚀-1-creating-an-app" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<h2 id="🗺️-1-where-the-template-sits" class="tsd-anchor-link">🗺️ 1. Where the Template Sits<a href="#🗺️-1-where-the-template-sits" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The template produces static files only. Everything dynamic comes from the browser talking to <code>auth.udawg.com</code>, <code>api.udawg.com</code>, TronLink, and the analytics endpoint on <code>udawg.com</code>.</p>
+<pre><code class="mermaid">flowchart LR
+    subgraph Repo["📦 com-udawg-tpl-nextjs"]
+        Src["src/app + src/lib"] --> Build["npm run next:build"]
+        Build --> Out["out/ (HTML, JS, CSS)"]
+    end
+    Out --> Image["🐳 assets image<br/>FROM scratch /out"]
+    Image --> GHCR["ghcr.io/udawgorg"]
+    GHCR --> Edge["🌐 com-udawg-edge-vps-1<br/>NGINX read-only volume"]
+    Edge --> Browser["🧑 Browser"]
+    Browser -->|"cookie, credentials: include"| Auth["🔐 auth.udawg.com"]
+    Browser -->|"cookie, credentials: include"| API["⚙️ api.udawg.com"]
+    Browser -->|"sign unsigned tx"| TronLink["👛 TronLink"]
+    Browser -->|"cookieless hit (www, dapp)"| Analytics["📈 udawg.com/analytics"]
+
+    classDef repo fill:#1e3a8a,stroke:#93c5fd,color:#ffffff
+    classDef ship fill:#7c2d12,stroke:#fdba74,color:#ffffff
+    classDef edge fill:#14532d,stroke:#86efac,color:#ffffff
+    classDef svc fill:#581c87,stroke:#d8b4fe,color:#ffffff
+    classDef user fill:#0f766e,stroke:#5eead4,color:#ffffff
+    class Src,Build,Out repo
+    class Image,GHCR ship
+    class Edge edge
+    class Auth,API,TronLink,Analytics svc
+    class Browser user
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🚀-2-creating-an-app" class="tsd-anchor-link">🚀 2. Creating an App<a href="#🚀-2-creating-an-app" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Each app is a copy of this template that keeps or removes a few parts. <code>admin</code> keeps the analytics globe and builds without the tracker. <code>www</code> and <code>dapp</code> remove the globe and build with the tracker.</p>
+<pre><code class="mermaid">flowchart TD
+    T["🖼️ com-udawg-tpl-nextjs"] -->|"npm run gh:repo:bootstrap -- com-udawg-www"| W["🏠 com-udawg-www<br/>udawg.com"]
+    T -->|"npm run gh:repo:bootstrap -- com-udawg-admin"| A["🛠️ com-udawg-admin<br/>admin.udawg.com"]
+    T -->|"npm run gh:repo:bootstrap -- com-udawg-dapp"| D["💱 com-udawg-dapp<br/>dapp.udawg.com"]
+    W --> W1["delete src/app/analytics/<br/>NEXT_PUBLIC_ANALYTICS=1"]
+    A --> A1["keep src/app/analytics/ (globe.gl)<br/>tracker unset (D19)"]
+    D --> D1["delete src/app/analytics/<br/>NEXT_PUBLIC_ANALYTICS=1"]
+
+    classDef tpl fill:#1e3a8a,stroke:#93c5fd,color:#ffffff
+    classDef www fill:#065f46,stroke:#6ee7b7,color:#ffffff
+    classDef admin fill:#9a3412,stroke:#fdba74,color:#ffffff
+    classDef dapp fill:#6b21a8,stroke:#d8b4fe,color:#ffffff
+    class T tpl
+    class W,W1 www
+    class A,A1 admin
+    class D,D1 dapp
+</code><button type="button">Copy</button></pre>
+
 <ol>
-<li>On GitHub, I open this repository and choose <strong>Use this template</strong> in <code>UdawgOrg</code>, with the app's name (<code>com-udawg-www</code>, <code>com-udawg-admin</code>, or <code>com-udawg-dapp</code>).</li>
-<li>I clone it into <code>com.udawg/</code> beside the other repositories and run <code>npm run setup</code>.</li>
-<li>I set the name, description, and repository URLs in <code>package.json</code>, <code>NOTICE</code>, and <code>.github/CITATION.cff</code>, and append the app's own <code>## 🎯 This Repository</code> section to <code>.claude/CLAUDE.md</code>.</li>
-<li><code>www</code> and <code>dapp</code> delete <code>src/app/analytics/</code>. <code>admin</code> keeps it: it is the analytics globe at <code>admin.udawg.com/analytics/</code>.</li>
-<li><code>www</code> and <code>dapp</code> build with <code>NEXT_PUBLIC_ANALYTICS=1</code>. <code>admin</code> leaves it unset (D19).</li>
+<li>From this clone I run <code>npm run gh:repo:bootstrap -- &lt;name&gt;</code>. It creates the private repo in <code>UdawgOrg</code> from this template and allows merge commits only. <code>--dry-run</code> prints the <code>gh</code> commands first.</li>
+<li>I clone the new repo into <code>com.udawg/</code> beside the others, run <code>npm run setup</code>, then <code>npm run git:develop:publish</code> once so <code>origin/develop</code> exists for <code>gf:feature:start</code>.</li>
+<li>I set the name, description, and URLs in <code>package.json</code>, <code>NOTICE</code>, and <code>.github/CITATION.cff</code>, and append the app's own <code>## 🎯 This Repository</code> section to <code>.claude/CLAUDE.md</code>.</li>
+<li><code>www</code> and <code>dapp</code> delete <code>src/app/analytics/</code> and set <code>ARG NEXT_PUBLIC_ANALYTICS=&quot;1&quot;</code> in their <code>Dockerfile</code>. <code>admin</code> keeps both as they are.</li>
 </ol>
-<h2 id="🔒-2-auth-amounts-and-analytics" class="tsd-anchor-link">🔒 2. Auth, Amounts, and Analytics<a href="#🔒-2-auth-amounts-and-analytics" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<ul>
-<li><strong>Session.</strong> <code>com-udawg-auth</code> sets the <code>HttpOnly; Secure; SameSite=Lax; Domain=.udawg.com</code> cookie. The app never sees a token. Every call to <code>api.udawg.com</code> or <code>auth.udawg.com</code> goes through <code>apiFetch</code> in <code>src/lib/api.ts</code>, which always sends <code>credentials: &quot;include&quot;</code> and throws <code>ApiError</code> on a non-2xx answer (<code>401</code> means sign in again). <code>NEXT_PUBLIC_API_URL</code> and <code>NEXT_PUBLIC_AUTH_URL</code> override the defaults at build time.</li>
-<li><strong>Amounts.</strong> Token and TRX amounts arrive as decimal strings of base units and stay <code>bigint</code> (D14). <code>parseBaseUnits</code> reads them. <code>formatSun</code> (TRX) and <code>formatUdawgBase</code> (UDAWG v1, 6 decimals) format them, and they are never mixed. No amount ever passes through a JavaScript <code>number</code>.</li>
-<li><strong>Wallet.</strong> Buy, sell, stake, and rent are unsigned transactions from <code>@udawgorg/contracts</code>, signed in TronLink. The app holds no key and signs nothing.</li>
-<li><strong>Analytics.</strong> <code>src/app/analytics-script.tsx</code> adds the cookieless <code>https://udawg.com/analytics/script.js</code> tag only when <code>NEXT_PUBLIC_ANALYTICS=1</code>.</li>
-</ul>
-<h2 id="🧭-3-scripts" class="tsd-anchor-link">🧭 3. Scripts<a href="#🧭-3-scripts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>Every command runs through <code>npm run</code> or a <code>.devenv</code> script. The blueprint scripts are kept. These are the ones this template adds or changes:</p>
+<h2 id="🔒-3-session-cookie-and-api-calls" class="tsd-anchor-link">🔒 3. Session Cookie and API Calls<a href="#🔒-3-session-cookie-and-api-calls" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>com-udawg-auth</code> sets the session cookie on <code>.udawg.com</code> after the TronLink signature check. The cookie is <code>HttpOnly; Secure; SameSite=Lax</code>, so the app never sees or stores a token. Every call goes through <code>apiFetch</code> in <code>src/lib/api.ts</code>, which always sends <code>credentials: &quot;include&quot;</code>, even when the caller passes something else. A non-2xx answer throws <code>ApiError</code>, and a <code>401</code> means the user signs in again.</p>
+<pre><code class="mermaid">sequenceDiagram
+    autonumber
+    participant App as 🖼️ Static app (*.udawg.com)
+    participant TL as 👛 TronLink
+    participant Auth as 🔐 auth.udawg.com
+    participant API as ⚙️ api.udawg.com
+
+    App->>Auth: apiFetch("/v1/auth/tron/nonce", ..., AUTH_URL)
+    Auth-->>App: Message to sign
+    App->>TL: Ask the user to sign
+    TL-->>App: Signature
+    App->>Auth: apiFetch("/v1/auth/tron/verify", ..., AUTH_URL)
+    Auth-->>App: Set-Cookie udawg_session (Domain=.udawg.com, HttpOnly, Secure)
+    Note over App: No token in JS or localStorage
+    App->>API: apiFetch("/v1/me") with the cookie
+    alt Session valid
+        API-->>App: 200 JSON (amounts as decimal strings)
+    else Missing or expired
+        API-->>App: 401 → ApiError → sign in again
+    end
+</code><button type="button">Copy</button></pre>
+
+<p><code>NEXT_PUBLIC_API_URL</code> and <code>NEXT_PUBLIC_AUTH_URL</code> change the default <code>https://api.udawg.com</code> and <code>https://auth.udawg.com</code> at build time. Wallet actions (buy, sell, stake, rent) are unsigned transactions from <code>@udawgorg/contracts</code>, signed in TronLink. The app holds no key and signs nothing.</p>
+<h2 id="💰-4-amounts-as" class="tsd-anchor-link">💰 4. Amounts as <code>bigint</code><a href="#💰-4-amounts-as" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>UDAWG v1 balances reach about 2.4 × 10²⁶ base units, far past <code>Number.MAX_SAFE_INTEGER</code> (decision D14). Amounts arrive as decimal strings and never pass through a JavaScript <code>number</code>. TRX (sun) and UDAWG base units have separate formatters, so they are never mixed.</p>
+<pre><code class="mermaid">flowchart LR
+    JSON["📨 API / contracts<br/>&quot;240000000000000000000000000&quot;"] --> Parse["parseBaseUnits()<br/>whole digits only"]
+    Parse --> Big["🔢 bigint"]
+    Big --> Sun["formatSun()<br/>TRX, 6 decimals"]
+    Big --> Udawg["formatUdawgBase()<br/>UDAWG, 6 decimals"]
+    Sun --> UI1["123.456789"]
+    Udawg --> UI2["240,000,000,000,000,000,000"]
+    Parse -.->|"1.5, 1e6, 0x10, empty"| Err["❌ RangeError"]
+
+    classDef io fill:#334155,stroke:#cbd5e1,color:#ffffff
+    classDef fn fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    classDef big fill:#a16207,stroke:#fde047,color:#ffffff
+    classDef bad fill:#b91c1c,stroke:#fca5a5,color:#ffffff
+    class JSON,UI1,UI2 io
+    class Parse,Sun,Udawg fn
+    class Big big
+    class Err bad
+</code><button type="button">Copy</button></pre>
+
+<p><code>formatBaseUnits(raw, decimals, maxFraction)</code> groups the whole part with commas, trims trailing zeros, and cuts extra fraction digits instead of rounding up.</p>
+<h2 id="📈-5-analytics" class="tsd-anchor-link">📈 5. Analytics<a href="#📈-5-analytics" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>src/app/analytics-script.tsx</code> adds <code>&lt;script src=&quot;https://udawg.com/analytics/script.js&quot; defer&gt;</code> only when the build sets <code>NEXT_PUBLIC_ANALYTICS=1</code>. The value is inlined at build time, so each export either has the tag or does not. The tracker sets no cookie, and <code>com-udawg-analytics</code> keeps the city-level location and drops the address (D19).</p>
+<pre><code class="mermaid">sequenceDiagram
+    autonumber
+    participant B as 🧑 Browser on www or dapp
+    participant N as 🌐 udawg.com (NGINX)
+    participant S as 📈 com-udawg-analytics
+    participant Adm as 🛠️ admin.udawg.com/analytics/
+
+    B->>N: GET /analytics/script.js
+    N->>S: proxy
+    B->>N: POST /analytics/collect (first hit, no cookie)
+    N->>S: proxy → GeoLite2 city lookup, address dropped
+    B-->>S: wss://udawg.com/analytics/ws (open tab)
+    S-->>Adm: wss://admin.udawg.com/analytics/ws (Zero Trust)
+    Note over Adm: globe.gl plots { lat, lng } points
+</code><button type="button">Copy</button></pre>
+
+<p>The admin page loads <code>globe.gl</code> with a dynamic import after mount, because three.js needs the browser and cannot run while the static pages are generated.</p>
+<h2 id="🧭-6-scripts" class="tsd-anchor-link">🧭 6. Scripts<a href="#🧭-6-scripts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Every command runs through <code>npm run</code> or a <code>.devenv</code> script. The blueprint scripts are kept. This map shows the scripts this template adds or changes.</p>
+<pre><code class="mermaid">flowchart LR
+    subgraph Dev["🧪 Develop"]
+        dev["next:dev"]
+        build["next:build / build"]
+        serve["next:serve"]
+        deps["npm:deps:add"]
+    end
+    subgraph Gate["✅ Gate"]
+        check["check"] --> tc["tsc:typecheck"] --> pc["prettier:check"] --> el["eslint:lint"] --> lc["layout:check"] --> vt["vitest:run"] --> nb["next:build"]
+    end
+    subgraph Ship["🐳 Image"]
+        db["docker:assets:build"] --> dv["docker:assets:verify"] --> dp["docker:assets:push"]
+    end
+    subgraph Repo["🧬 Repo and board"]
+        boot["gh:repo:bootstrap"]
+        devpub["git:develop:publish"]
+        board["gh:project:status"]
+    end
+
+    classDef dev fill:#0e7490,stroke:#67e8f9,color:#ffffff
+    classDef gate fill:#15803d,stroke:#86efac,color:#ffffff
+    classDef ship fill:#c2410c,stroke:#fdba74,color:#ffffff
+    classDef repo fill:#7e22ce,stroke:#d8b4fe,color:#ffffff
+    class dev,build,serve,deps dev
+    class check,tc,pc,el,lc,vt,nb gate
+    class db,dv,dp ship
+    class boot,devpub,board repo
+</code><button type="button">Copy</button></pre>
+
 <table>
 <thead>
 <tr>
@@ -76,18 +215,136 @@
 <td style="text-align:left">Adds or upgrades a dependency and its lockfile entry (<code>-- --save-dev &lt;spec&gt;</code> for tooling).</td>
 </tr>
 <tr>
-<td style="text-align:left"><code>npm run gh:project:status -- &lt;n&gt; &lt;&gt;</code></td>
-<td style="text-align:left">Moves issue <code>&lt;n&gt;</code> to a column on the UpDawg Platform board.</td>
+<td style="text-align:left"><code>npm run docker:assets:build</code></td>
+<td style="text-align:left">Builds the <code>assets</code> image as <code>&lt;package name&gt;:local</code> (<code>-- --analytics</code>, <code>-- --tag &lt;ref&gt;</code>).</td>
 </tr>
 <tr>
-<td style="text-align:left"><code>npm run clean:out</code> / <code>clean:next</code></td>
+<td style="text-align:left"><code>npm run docker:assets:verify</code></td>
+<td style="text-align:left">Copies <code>/out</code> out of the image and checks <code>index.html</code>, <code>404.html</code>, <code>_next/</code>, <code>analytics/</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>npm run docker:assets:push -- --tag &lt;r&gt;</code></td>
+<td style="text-align:left">Pushes the image to its registry, and <code>:latest</code> with <code>--latest</code>. Log in first.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>npm run gh:repo:bootstrap -- &lt;name&gt;</code></td>
+<td style="text-align:left">Creates <code>UdawgOrg/&lt;name&gt;</code> from this template with merge commits only (<code>--template</code> marks it one).</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>npm run git:develop:publish</code></td>
+<td style="text-align:left">First push of <code>develop</code> to <code>origin</code> on a new repo. Skips when it already exists.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>npm run gh:project:status -- &lt;n&gt; &lt;col&gt;</code></td>
+<td style="text-align:left">Moves issue <code>&lt;n&gt;</code> to a column on the UpDawg Platform board. <code>gf:*:start</code> does this by itself.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>npm run clean:out</code> / <code>npm run clean:next</code></td>
 <td style="text-align:left">Removes <code>out/</code> or <code>.next/</code>.</td>
 </tr>
 </tbody>
 </table>
-<h2 id="📦-4-release" class="tsd-anchor-link">📦 4. Release<a href="#📦-4-release" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>A <code>v*</code> tag runs <code>.github/workflows/release.yml</code>, which calls the <code>com-udawg-infra</code> reusable release with <code>kind: assets</code>. It runs <code>npm run check</code>, builds the <code>Dockerfile</code> <code>assets</code> target, pushes <code>ghcr.io/udawgorg/&lt;repo&gt;:&lt;tag&gt;</code>, and runs <code>npm run deploy:static -- &lt;app&gt; &lt;tag&gt;</code> on the Swarm manager. <code>npm run deploy:static:rollback</code> puts the previous version back.</p>
-<h2 id="📁-5-layout" class="tsd-anchor-link">📁 5. Layout<a href="#📁-5-layout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<h2 id="🌿-7-git-flow" class="tsd-anchor-link">🌿 7. Git Flow<a href="#🌿-7-git-flow" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>main</code> holds released versions and <code>develop</code> holds the next one. Work starts from an issue, runs on a <code>feature/&lt;issue&gt;-&lt;slug&gt;</code> branch, and lands in <code>develop</code> through a pull request merged with a merge commit. A release branch bumps the version with Changesets, merges into <code>main</code>, and is tagged <code>v&lt;version&gt;</code>.</p>
+<pre><code class="mermaid">%%{init: {"theme": "base", "themeVariables": {"git0": "#2563eb", "git1": "#16a34a", "git2": "#ea580c", "git3": "#9333ea", "gitBranchLabel0": "#ffffff", "gitBranchLabel1": "#ffffff", "gitBranchLabel2": "#ffffff", "gitBranchLabel3": "#ffffff"}}}%%
+gitGraph
+    commit id: "Initial commit"
+    branch develop
+    checkout develop
+    branch feature/5-docs
+    checkout feature/5-docs
+    commit id: "feat: ..."
+    checkout develop
+    merge feature/5-docs id: "Merge PR"
+    branch release/0.1.0
+    checkout release/0.1.0
+    commit id: "changeset:version"
+    checkout main
+    merge release/0.1.0 tag: "v0.1.0"
+    checkout develop
+    merge main id: "back-merge"
+</code><button type="button">Copy</button></pre>
+
+<pre><code class="bash"><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">gf:feature:start</span><span class="hl-1"> </span><span class="hl-3">--</span><span class="hl-1"> &lt;</span><span class="hl-2">issu</span><span class="hl-1">e&gt;</span><span class="hl-2">-</span><span class="hl-1">&lt;</span><span class="hl-2">slu</span><span class="hl-1">g&gt;             </span><span class="hl-4"># branch off develop, card to In Progress</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">changeset:add</span><span class="hl-1">                                  </span><span class="hl-4"># skip only for docs and chores</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">check</span><span class="hl-1">                                          </span><span class="hl-4"># the same gate as CI</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">gf:feature:publish</span><span class="hl-1"> </span><span class="hl-3">--</span><span class="hl-1"> </span><span class="hl-3">--body-file</span><span class="hl-1"> </span><span class="hl-2">.git/pr-body.md</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">gf:feature:finish</span><span class="hl-1"> </span><span class="hl-3">--</span><span class="hl-1"> </span><span class="hl-3">--allow-unapproved</span><span class="hl-1"> </span><span class="hl-3">--pr</span><span class="hl-1"> &lt;n&gt; </span><span class="hl-3">--merge</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">gf:release:start</span><span class="hl-1"> </span><span class="hl-3">--</span><span class="hl-1"> &lt;</span><span class="hl-2">x.y.</span><span class="hl-1">z&gt;                    </span><span class="hl-4"># then npm run changeset:version</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">gf:release:publish</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">gf:release:finish</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">git:tag:version</span><span class="hl-1"> </span><span class="hl-3">--</span><span class="hl-1"> </span><span class="hl-3">--push</span><span class="hl-1">                      </span><span class="hl-4"># on main: starts release.yml</span>
+</code><button type="button">Copy</button></pre>
+
+<p>Publishing takes the PR title and assignees from the linked issue when the body has no <code>#</code> heading.</p>
+<h2 id="✅-8-ci-and-release" class="tsd-anchor-link">✅ 8. CI and Release<a href="#✅-8-ci-and-release" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>ci.yml</code> runs <code>npm run check</code> on every pull request and on pushes to <code>main</code> and <code>develop</code>. <code>release.yml</code> runs on a <code>v*</code> tag. Both install Node 26 from <code>.nvmrc</code> with <code>npm clean-install</code>.</p>
+<pre><code class="mermaid">flowchart TD
+    PR["🔀 PR or push to main/develop"] --> CI["ci.yml"]
+    CI --> Setup1["setup: Node 26 + npm clean-install"] --> Check1["npm run check"]
+    Tag["🏷️ v* tag<br/>npm run git:tag:version -- --push"] --> REL["release.yml"]
+    REL --> Setup2["setup: Node 26 + npm clean-install"] --> Check2["npm run check"]
+    Check2 --> DB["npm run docker:assets:build<br/>--tag ghcr.io/udawgorg/&lt;repo&gt;:&lt;tag&gt;"]
+    DB --> DV["npm run docker:assets:verify"]
+    DV --> Login["docker/login-action<br/>ghcr.io + GITHUB_TOKEN"]
+    Login --> DP["npm run docker:assets:push --latest"]
+    DP --> GR["📢 GitHub Release<br/>generated notes"]
+    DP -.->|"later, INFRA-05"| Deploy["npm run deploy:static<br/>on the Swarm manager"]
+
+    classDef trig fill:#334155,stroke:#cbd5e1,color:#ffffff
+    classDef ci fill:#15803d,stroke:#86efac,color:#ffffff
+    classDef rel fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    classDef img fill:#c2410c,stroke:#fdba74,color:#ffffff
+    classDef later fill:#6b7280,stroke:#d1d5db,color:#ffffff,stroke-dasharray: 5 5
+    class PR,Tag trig
+    class CI,Setup1,Check1 ci
+    class REL,Setup2,Check2,GR rel
+    class DB,DV,Login,DP img
+    class Deploy later
+</code><button type="button">Copy</button></pre>
+
+<p>The release runs inside this repo for now, with the same steps and permissions (<code>contents: write</code>, <code>packages: write</code>) as <code>com-udawg-tpl-fastify</code>. It needs no stored secret: <code>GITHUB_TOKEN</code> logs in to <code>ghcr.io</code> and creates the Release. When <code>com-udawg-infra</code> ships <code>reusable-release.yml</code> (INFRA-05), <code>release.yml</code> moves to it with <code>kind: assets</code>, as <code>TEMPLATES.md</code> §2 describes. That workflow also deploys over Tailscale with <code>npm run deploy:static</code>, which needs the <code>TAILSCALE_AUTHKEY</code> secret.</p>
+<h2 id="🐳-9-the-assets-image" class="tsd-anchor-link">🐳 9. The Assets Image<a href="#🐳-9-the-assets-image" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The <code>Dockerfile</code> has two stages. The build stage installs with <code>npm clean-install --ignore-scripts</code> (the <code>prepare</code> hook needs <code>.devenv</code> and git, which that layer does not have) and runs <code>npm run build</code>. The final stage is <code>FROM scratch</code> and holds only <code>/out</code>, so it has no shell, no Node, and nothing to run.</p>
+<pre><code class="mermaid">flowchart LR
+    subgraph Build["🏗️ build stage: node:26-alpine"]
+        P["COPY package.json<br/>package-lock.json"] --> I["npm clean-install<br/>--ignore-scripts"]
+        I --> C["COPY . ."] --> A["ARG NEXT_PUBLIC_ANALYTICS"] --> NB["npm run build"]
+    end
+    subgraph Assets["📦 assets stage: FROM scratch"]
+        O["/out<br/>index.html, 404.html,<br/>_next/, analytics/"]
+    end
+    NB -->|"COPY --from=build /app/out /out"| O
+    O --> Vol["🌐 read-only NGINX volume<br/>com-udawg-edge-vps-1"]
+
+    classDef build fill:#0f766e,stroke:#5eead4,color:#ffffff
+    classDef assets fill:#b45309,stroke:#fcd34d,color:#ffffff
+    classDef edge fill:#14532d,stroke:#86efac,color:#ffffff
+    class P,I,C,A,NB build
+    class O assets
+    class Vol edge
+</code><button type="button">Copy</button></pre>
+
+<p><code>npm run docker:assets:build</code> then <code>npm run docker:assets:verify</code> build and check the same image locally in Docker Desktop. Verify prints whether the tracker tag is in <code>index.html</code>.</p>
+<h2 id="📁-10-layout" class="tsd-anchor-link">📁 10. Layout<a href="#📁-10-layout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="mermaid">flowchart TD
+    Root["📁 com-udawg-tpl-nextjs"] --> App["src/app"]
+    Root --> Lib["src/lib"]
+    Root --> Tests["tests/unit"]
+    Root --> Dev[".devenv"]
+    App --> L["layout.tsx · page.tsx"]
+    App --> AS["analytics-script.tsx"]
+    App --> AP["analytics/page.tsx (admin)"]
+    Lib --> Am["amount.ts"]
+    Lib --> Api["api.ts · api-error.ts"]
+    Dev --> DN["deps/next: build, dev, serve"]
+    Dev --> TD["tools/docker/assets: build, verify, push"]
+    Dev --> TG["tools/gh/repo, tools/git/develop, tools/gh/project"]
+
+    classDef root fill:#1e293b,stroke:#94a3b8,color:#ffffff
+    classDef app fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    classDef lib fill:#a16207,stroke:#fde047,color:#ffffff
+    classDef test fill:#15803d,stroke:#86efac,color:#ffffff
+    classDef dev fill:#7e22ce,stroke:#d8b4fe,color:#ffffff
+    class Root root
+    class App,L,AS,AP app
+    class Lib,Am,Api lib
+    class Tests test
+    class Dev,DN,TD,TG dev
+</code><button type="button">Copy</button></pre>
+
 <pre><code class="text">src/
 ├── app/
 │   ├── layout.tsx            # root shell, mounts AnalyticsScript
@@ -101,6 +358,7 @@
 tests/unit/                   # vitest for src/lib
 next.config.ts                # output: &quot;export&quot;, unoptimized images, trailing slashes
 Dockerfile                    # build stage, then FROM scratch with /out
+.github/workflows/            # ci.yml (npm run check), release.yml (assets image + Release)
 </code><button type="button">Copy</button></pre>
 
 </div></div>
@@ -121,11 +379,16 @@ Dockerfile                    # build stage, then FROM scratch with /out
 <div class="tsd-accordion-details"><a href="#🖼️-updawg-nextjs-template-"><span>🖼️ <wbr/>Up<wbr/>Dawg <wbr/>Next.js <wbr/>Template ()</span></a>
 <ul>
 <li><a href="#📑-table-of-contents"><span>📑 <wbr/>Table of <wbr/>Contents</span></a></li>
-<li><a href="#🚀-1-creating-an-app"><span>🚀 1. <wbr/>Creating an <wbr/>App</span></a></li>
-<li><a href="#🔒-2-auth-amounts-and-analytics"><span>🔒 2. <wbr/>Auth, <wbr/>Amounts, and <wbr/>Analytics</span></a></li>
-<li><a href="#🧭-3-scripts"><span>🧭 3. <wbr/>Scripts</span></a></li>
-<li><a href="#📦-4-release"><span>📦 4. <wbr/>Release</span></a></li>
-<li><a href="#📁-5-layout"><span>📁 5. <wbr/>Layout</span></a></li></ul></div></details></div>
+<li><a href="#🗺️-1-where-the-template-sits"><span>🗺️ 1. <wbr/>Where the <wbr/>Template <wbr/>Sits</span></a></li>
+<li><a href="#🚀-2-creating-an-app"><span>🚀 2. <wbr/>Creating an <wbr/>App</span></a></li>
+<li><a href="#🔒-3-session-cookie-and-api-calls"><span>🔒 3. <wbr/>Session <wbr/>Cookie and <wbr/>API <wbr/>Calls</span></a></li>
+<li><a href="#💰-4-amounts-as"><span>💰 4. <wbr/>Amounts as </span></a></li>
+<li><a href="#📈-5-analytics"><span>📈 5. <wbr/>Analytics</span></a></li>
+<li><a href="#🧭-6-scripts"><span>🧭 6. <wbr/>Scripts</span></a></li>
+<li><a href="#🌿-7-git-flow"><span>🌿 7. <wbr/>Git <wbr/>Flow</span></a></li>
+<li><a href="#✅-8-ci-and-release"><span>✅ 8. <wbr/>CI and <wbr/>Release</span></a></li>
+<li><a href="#🐳-9-the-assets-image"><span>🐳 9. <wbr/>The <wbr/>Assets <wbr/>Image</span></a></li>
+<li><a href="#📁-10-layout"><span>📁 10. <wbr/>Layout</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="modules.html">com-udawg-tpl-nextjs</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
