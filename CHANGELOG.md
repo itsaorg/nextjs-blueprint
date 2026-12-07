@@ -1,30 +1,9 @@
 # Changelog
 
-## 1.0.2
-
-### Patch Changes
-
-- 746f949: Use line-v{major} dist-tags (npm rejects bare v0/v1 as SemVer ranges).
-- f572f43: Document Trusted Publishing bind/verify, Dependabot ops checklist, and ephemeral .git publish body-file hygiene.
-
-## 1.0.1
-
-### Major Changes
-
-- 9c576cf: Harden npm publish dist-tags, version floor on release/hotfix, and realign to 1.0.1 as latest (archive 0.1.1 under v0; deprecate registry 1.0.0).
-
-## 0.1.1
-
-### Patch Changes
-
-- 0f3cb17: Bump lint-staged to 17.6.1 and document Dependabot reaching main via release only.
-
 ## 0.1.0
 
 ### Minor Changes
 
-- 4e9a595: Default finish to merge commits; auto-pick issue forms on typed starts.
-
-## 0.0.0
-
-Unreleased. Name reservation publish is 0.0.0; the first feature cut is 0.1.0.
+- 4ec3839: I add gh:repo:bootstrap, git:develop:publish, docker:assets:build, and docker:assets:verify, and gf:*:publish now takes the PR title and assignees from the linked issue when the body has no # title.
+- 4ec7d6b: I make the v* release self-contained (check, build, verify and push the assets image to ghcr.io, then the GitHub Release), add docker:assets:push, and rewrite the README with diagrams for every part of the template.
+- 2bad9c8: I turn the blueprint into the Next.js static-export template for www, admin, and dapp: output: export, the TEMPLATES §7 layout and analytics files, the assets-only Dockerfile, apiFetch with credentials: include for the .udawg.com cookie, bigint amount formatting for sun and UDAWG base units, and next:build, next:dev, next:serve, and npm:deps:add scripts.

@@ -1,0 +1,15 @@
+# =============================================================================
+# 🐳 .dockerignore — keep the build context small and secret-free
+# =============================================================================
+# Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+# SPDX-License-Identifier: Apache-2.0
+# =============================================================================
+
+.git/
+.data/
+.next/
+out/
+node_modules/
+coverage/
+docs/
+.env*

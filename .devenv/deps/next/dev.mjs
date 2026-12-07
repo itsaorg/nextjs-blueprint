@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+
+/** ==============================================================
+ * 🧪 Next dev
+ * ---------------------------------------------------------------
+ * Starts the Next.js dev server with hot reload on
+ * http://localhost:3000. Extra flags (for example `--port 3001`)
+ * go after `--`.
+ *
+ * HOW TO RUN:
+ *   npm run next:dev
+ *   npm run next:dev -- --port 3001
+ *   node .devenv/deps/next/dev.mjs
+ *
+ * ---------------------------------------------------------------
+ * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+ * Author: Astitv Singh <https://github.com/astitvsingh>
+ * SPDX-License-Identifier: Apache-2.0
+ * ============================================================== */
+
+/**
+ * npm script `next:dev` — local dev server.
+ *
+ * @module next-dev
+ */
+
+import { forwardedArgs, runTool } from "../../lib/tool-lib.mjs";
+
+process.exitCode = runTool({
+  label: "next:dev",
+  bin: "next",
+  args: ["dev"].concat(forwardedArgs()),
+});

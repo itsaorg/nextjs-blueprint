@@ -1,57 +1,63 @@
 # =============================================================================
-# 🚀 release — publish to npm + GitHub Release on version tags
+# 🚀 release — assets-only image and GitHub Release on version tags
 # =============================================================================
-# 📌 Purpose: on `v*` tag push, `npm run check`, then `npm run npm:release`
-#    (tsc:build + npm:publish:worker with OIDC provenance), then
-#    `gh release create` with generated notes.
-# 🔐 Trusted Publishing binds to THIS filename (`release.yml`).
-# ▶️ Example trigger: `git push origin v0.1.0` after git-flow release finish.
+# 📌 Purpose: on a `v*` tag, run the same gate as CI, build the Dockerfile
+#    `assets` target (FROM scratch with /out), check /out, push it to
+#    ghcr.io/udawgorg/<repo>:<tag> and :latest, then create the GitHub
+#    Release with generated notes. Same steps and permissions as
+#    com-udawg-tpl-fastify, through this repo's npm scripts.
+# 🔁 Moves to UdawgOrg/com-udawg-infra reusable-release.yml with
+#    `kind: assets` (TEMPLATES §2) once INFRA-05 ships it. That workflow
+#    also runs `npm run deploy:static` on the Swarm manager over Tailscale.
+# 📈 www and dapp set `ARG NEXT_PUBLIC_ANALYTICS="1"` in their Dockerfile.
+# ▶️ Example trigger: `npm run git:tag:version -- --push` on main.
 # =============================================================================
 
 # 🏷️ name: workflow display name
 name: release
 
-# 🔔 on: events that start this workflow
+# 🔔 on: only version tags such as v0.1.0
 on:
-  # 📤 push: run when refs are pushed
   push:
-    # 🏷️ tags: only tags matching the glob
     tags:
-      # ✅ "v*": e.g. v0.1.0
       - "v*"
 
-# 🔐 permissions: token scopes for this workflow
+# 🔐 permissions: create the Release and push to ghcr.io with GITHUB_TOKEN
 permissions:
-  # 📝 contents: write — create GitHub Releases
   contents: write
-  # 🪪 id-token: write — npm Trusted Publishing (OIDC)
-  id-token: write
+  packages: write
 
-# 🧩 jobs: named work units
+# 🧩 jobs: one release job
 jobs:
-  # 🆔 release: single publish job
   release:
-    # 🖥️ runs-on: GitHub-hosted runner image
     runs-on: ubuntu-latest
-    # 📋 steps
+    # 🏷️ IMAGE: ghcr.io wants a lowercase owner
+    env:
+      IMAGE: ghcr.io/udawgorg/${{ github.event.repository.name }}:${{ github.ref_name }}
     steps:
       # ⬇️ checkout: clone at the pushed tag
       - uses: actions/checkout@v7
       # 🧰 setup: Node from .nvmrc + npm clean-install
       - uses: ./.github/actions/setup
-      # ✅ check: full CI gate
+      # ✅ check: full CI gate, including next:build
       - id: check
         run: npm run check
-      # 🚢 npm:release: build + publish worker (registry-aware dist-tag)
-      - id: publish
-        run: npm run npm:release
-      # 📢 Create GitHub Release even when publish fails (after check passed)
+      # 🐳 build: the assets target, tagged for ghcr.io
+      - run: npm run docker:assets:build -- --tag "$IMAGE"
+      # 🔍 verify: /out holds index.html, 404.html, _next/, analytics/
+      - run: npm run docker:assets:verify -- --tag "$IMAGE"
+      # 🔑 login: ghcr.io with the workflow token (no stored secret)
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # 📤 push: :<tag> and :latest
+      - run: npm run docker:assets:push -- --tag "$IMAGE" --latest
+      # 📢 release: GitHub Release with generated notes, once
       - name: Create GitHub Release
-        if: ${{ always() && steps.check.outcome == 'success' }}
-        # 🔑 env: GH_TOKEN for gh CLI
         env:
           GH_TOKEN: ${{ github.token }}
-        # 🏷️ GITHUB_REF_NAME: tag name; tolerate existing release
         run: |
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             echo "GitHub Release ${GITHUB_REF_NAME} already exists — skipping create."

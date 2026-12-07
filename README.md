@@ -1,157 +1,356 @@
-# @itsaorg/ts-blueprint
+<!--
+ Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+ SPDX-License-Identifier: Apache-2.0
+-->
 
-[![CI](https://github.com/itsaorg/ts-blueprint/actions/workflows/ci.yml/badge.svg)](https://github.com/itsaorg/ts-blueprint/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-26-brightgreen.svg)](https://nodejs.org/)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0A66C2.svg)](https://itsaorg.github.io/ts-blueprint/)
+# 🖼️ UpDawg Next.js Template (`com-udawg-tpl-nextjs`)
 
-GitHub template for Itsa TypeScript libraries. Clone from this repository, rename the package identity, then start product code under `src/`.
+This is the GitHub template I use to create the three static UpDawg front ends: `com-udawg-www` (`udawg.com`), `com-udawg-admin` (`admin.udawg.com`), and `com-udawg-dapp` (`dapp.udawg.com`). It is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) and keeps its `.devenv`, Husky, Changesets, Git Flow scripts, and `npm run check`.
 
-## 🗂️ Table Of Contents
+Each app is a Next.js 16 static export (`output: "export"`, decision D12). `next build` writes a plain `out/` folder with no server code and no API routes. A `v*` tag ships that folder as an assets-only image (`FROM scratch` with `/out`), and NGINX serves it from a read-only volume on `com-udawg-edge-vps-1`. The design lives in `com-udawg-infra` (`TEMPLATES.md` §7, `PLAN.md` §4.3).
 
-- [@itsaorg/ts-blueprint](#itsaorgts-blueprint)
-  - [🗂️ Table Of Contents](#️-table-of-contents)
-  - [📋 Requirements](#-requirements)
-  - [🏗️ Use this template](#️-use-this-template)
-  - [✏️ Rename checklist](#️-rename-checklist)
-  - [⚙️ Operator / GitHub settings](#️-operator--github-settings)
-  - [✅ Readiness](#-readiness)
-    - [P2 backlog (later)](#p2-backlog-later)
-  - [🗺️ Layout](#️-layout)
-  - [⌨️ Key scripts](#️-key-scripts)
-  - [🔗 Links](#-links)
+---
 
-## 📋 Requirements
+## 📑 Table of Contents
 
-- Node.js 26 (see `.nvmrc`; CI and `engines.node` are this major only)
-- npm (ships with Node)
-- Git
-- Git Flow AVH, if you start topic branches with `git flow` or the `.devenv/tools/git-flow/*` helpers
+- [🖼️ UpDawg Next.js Template (`com-udawg-tpl-nextjs`)](#️-updawg-nextjs-template-com-udawg-tpl-nextjs)
+  - [📑 Table of Contents](#-table-of-contents)
+  - [🗺️ 1. Where the Template Sits](#️-1-where-the-template-sits)
+  - [🚀 2. Creating an App](#-2-creating-an-app)
+  - [🔒 3. Session Cookie and API Calls](#-3-session-cookie-and-api-calls)
+  - [💰 4. Amounts as `bigint`](#-4-amounts-as-bigint)
+  - [📈 5. Analytics](#-5-analytics)
+  - [🧭 6. Scripts](#-6-scripts)
+  - [🌿 7. Git Flow](#-7-git-flow)
+  - [✅ 8. CI and Release](#-8-ci-and-release)
+  - [🐳 9. The Assets Image](#-9-the-assets-image)
+  - [📁 10. Layout](#-10-layout)
 
-On Windows, use Git Bash. Install Node from [nodejs.org](https://nodejs.org/), nvm-windows, or fnm. Install Git Flow AVH from the [AVH wiki](https://github.com/petervanderdoes/gitflow-avh/wiki/Installation), then verify with `git flow version`. Prepare soft-skips init when AVH is missing; start/publish/finish helpers print the same install guide and exit.
+---
 
-## 🏗️ Use this template
+## 🗺️ 1. Where the Template Sits
 
-1. Open [itsaorg/ts-blueprint](https://github.com/itsaorg/ts-blueprint) on GitHub.
-2. Click **Use this template** → **Create a new repository**.
-3. Choose owner, name, and visibility. Create the repository.
-4. On the template dialog, **include all branches** (not only the default). This repo’s CI and Git Flow expect a `develop` branch on the remote. If you already created the repo without it, push `develop` from this template before day-to-day work:
+The template produces static files only. Everything dynamic comes from the browser talking to `auth.udawg.com`, `api.udawg.com`, TronLink, and the analytics endpoint on `udawg.com`.
 
-```bash
-git fetch origin
-git checkout develop
-git push -u origin develop
+```mermaid
+flowchart LR
+    subgraph Repo["📦 com-udawg-tpl-nextjs"]
+        Src["src/app + src/lib"] --> Build["npm run next:build"]
+        Build --> Out["out/ (HTML, JS, CSS)"]
+    end
+    Out --> Image["🐳 assets image<br/>FROM scratch /out"]
+    Image --> GHCR["ghcr.io/udawgorg"]
+    GHCR --> Edge["🌐 com-udawg-edge-vps-1<br/>NGINX read-only volume"]
+    Edge --> Browser["🧑 Browser"]
+    Browser -->|"cookie, credentials: include"| Auth["🔐 auth.udawg.com"]
+    Browser -->|"cookie, credentials: include"| API["⚙️ api.udawg.com"]
+    Browser -->|"sign unsigned tx"| TronLink["👛 TronLink"]
+    Browser -->|"cookieless hit (www, dapp)"| Analytics["📈 udawg.com/analytics"]
+
+    classDef repo fill:#1e3a8a,stroke:#93c5fd,color:#ffffff
+    classDef ship fill:#7c2d12,stroke:#fdba74,color:#ffffff
+    classDef edge fill:#14532d,stroke:#86efac,color:#ffffff
+    classDef svc fill:#581c87,stroke:#d8b4fe,color:#ffffff
+    classDef user fill:#0f766e,stroke:#5eead4,color:#ffffff
+    class Src,Build,Out repo
+    class Image,GHCR ship
+    class Edge edge
+    class Auth,API,TronLink,Analytics svc
+    class Browser user
 ```
 
-5. Clone your new repository and install:
+## 🚀 2. Creating an App
 
-```bash
-git clone <your-repo-HTTPS-URL>
-cd <your-repo-directory>
-npm clean-install
+Each app is a copy of this template that keeps or removes a few parts. `admin` keeps the analytics globe and builds without the tracker. `www` and `dapp` remove the globe and build with the tracker.
+
+```mermaid
+flowchart TD
+    T["🖼️ com-udawg-tpl-nextjs"] -->|"npm run gh:repo:bootstrap -- com-udawg-www"| W["🏠 com-udawg-www<br/>udawg.com"]
+    T -->|"npm run gh:repo:bootstrap -- com-udawg-admin"| A["🛠️ com-udawg-admin<br/>admin.udawg.com"]
+    T -->|"npm run gh:repo:bootstrap -- com-udawg-dapp"| D["💱 com-udawg-dapp<br/>dapp.udawg.com"]
+    W --> W1["delete src/app/analytics/<br/>NEXT_PUBLIC_ANALYTICS=1"]
+    A --> A1["keep src/app/analytics/ (globe.gl)<br/>tracker unset (D19)"]
+    D --> D1["delete src/app/analytics/<br/>NEXT_PUBLIC_ANALYTICS=1"]
+
+    classDef tpl fill:#1e3a8a,stroke:#93c5fd,color:#ffffff
+    classDef www fill:#065f46,stroke:#6ee7b7,color:#ffffff
+    classDef admin fill:#9a3412,stroke:#fdba74,color:#ffffff
+    classDef dapp fill:#6b21a8,stroke:#d8b4fe,color:#ffffff
+    class T tpl
+    class W,W1 www
+    class A,A1 admin
+    class D,D1 dapp
 ```
 
-6. For machine probes, install, and the CI gate:
+1. From this clone I run `npm run gh:repo:bootstrap -- <name>`. It creates the private repo in `UdawgOrg` from this template and allows merge commits only. `--dry-run` prints the `gh` commands first.
+2. I clone the new repo into `com.udawg/` beside the others, run `npm run setup`, then `npm run git:develop:publish` once so `origin/develop` exists for `gf:feature:start`.
+3. I set the name, description, and URLs in `package.json`, `NOTICE`, and `.github/CITATION.cff`, and append the app's own `## 🎯 This Repository` section to `.claude/CLAUDE.md`.
+4. `www` and `dapp` delete `src/app/analytics/` and set `ARG NEXT_PUBLIC_ANALYTICS="1"` in their `Dockerfile`. `admin` keeps both as they are.
 
-```bash
-npm run setup
+## 🔒 3. Session Cookie and API Calls
+
+`com-udawg-auth` sets the session cookie on `.udawg.com` after the TronLink signature check. The cookie is `HttpOnly; Secure; SameSite=Lax`, so the app never sees or stores a token. Every call goes through `apiFetch` in `src/lib/api.ts`, which always sends `credentials: "include"`, even when the caller passes something else. A non-2xx answer throws `ApiError`, and a `401` means the user signs in again.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant App as 🖼️ Static app (*.udawg.com)
+    participant TL as 👛 TronLink
+    participant Auth as 🔐 auth.udawg.com
+    participant API as ⚙️ api.udawg.com
+
+    App->>Auth: apiFetch("/v1/auth/tron/nonce", ..., AUTH_URL)
+    Auth-->>App: Message to sign
+    App->>TL: Ask the user to sign
+    TL-->>App: Signature
+    App->>Auth: apiFetch("/v1/auth/tron/verify", ..., AUTH_URL)
+    Auth-->>App: Set-Cookie udawg_session (Domain=.udawg.com, HttpOnly, Secure)
+    Note over App: No token in JS or localStorage
+    App->>API: apiFetch("/v1/me") with the cookie
+    alt Session valid
+        API-->>App: 200 JSON (amounts as decimal strings)
+    else Missing or expired
+        API-->>App: 401 → ApiError → sign in again
+    end
 ```
 
-`npm clean-install` runs `prepare` (Husky, commit template, gh/npm auth when possible, label sync, git-flow init with tag prefix `v`). Prefer `npm clean-install` for a clean checkout (long form of the old `npm ci` alias). Use `npm install` only when refreshing the lockfile.
+`NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_AUTH_URL` change the default `https://api.udawg.com` and `https://auth.udawg.com` at build time. Wallet actions (buy, sell, stake, rent) are unsigned transactions from `@udawgorg/contracts`, signed in TronLink. The app holds no key and signs nothing.
 
-## ✏️ Rename checklist
+## 💰 4. Amounts as `bigint`
 
-Replace blueprint identity with your package before you publish or open Trusted Publishing:
+UDAWG v1 balances reach about 2.4 × 10²⁶ base units, far past `Number.MAX_SAFE_INTEGER` (decision D14). Amounts arrive as decimal strings and never pass through a JavaScript `number`. TRX (sun) and UDAWG base units have separate formatters, so they are never mixed.
 
-| Location                            | What to change                                                                               |
-| ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| `package.json`                      | `name`, `description`, `keywords`, `repository.url`, `bugs`, `homepage`, `author`, `funding` |
-| `package-lock.json`                 | Refresh via `npm install` after renaming `package.json`                                      |
-| `NOTICE`                            | Package name and one-line description                                                        |
-| `CHANGELOG.md`                      | Clear or rewrite for your first release (Changesets owns later entries)                      |
-| `.github/CITATION.cff`              | Title, authors, `repository-code`, `url`                                                     |
-| `.github/FUNDING.yml`               | Sponsors handle                                                                              |
-| `configs/typedoc.json`              | `"name"`                                                                                     |
-| `src/**` file banners and examples  | Package import name                                                                          |
-| `tests/consumer/public-api.test.ts` | Uses `package.json` `name` automatically; no edit needed after rename                        |
-| npm Trusted Publishing              | `npm run npm:trust` after the GitHub repo and `release.yml` exist                            |
-| Labels                              | `npm run gh:label:sync` when `gh` is authenticated                                           |
-| GitHub repo settings                | See [Operator / GitHub settings](#️-operator--github-settings)                                |
-| `.github/CODEOWNERS`                | Replace default owners with your org/team                                                    |
-| `.github/SUPPORT.md`                | Point issue links at your repository                                                         |
+```mermaid
+flowchart LR
+    JSON["📨 API / contracts<br/>&quot;240000000000000000000000000&quot;"] --> Parse["parseBaseUnits()<br/>whole digits only"]
+    Parse --> Big["🔢 bigint"]
+    Big --> Sun["formatSun()<br/>TRX, 6 decimals"]
+    Big --> Udawg["formatUdawgBase()<br/>UDAWG, 6 decimals"]
+    Sun --> UI1["123.456789"]
+    Udawg --> UI2["240,000,000,000,000,000,000"]
+    Parse -.->|"1.5, 1e6, 0x10, empty"| Err["❌ RangeError"]
 
-Do not change portable paths under `.devenv` or the community policy files under `.github/` unless you mean to fork the toolchain.
+    classDef io fill:#334155,stroke:#cbd5e1,color:#ffffff
+    classDef fn fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    classDef big fill:#a16207,stroke:#fde047,color:#ffffff
+    classDef bad fill:#b91c1c,stroke:#fca5a5,color:#ffffff
+    class JSON,UI1,UI2 io
+    class Parse,Sun,Udawg fn
+    class Big big
+    class Err bad
+```
 
-## ⚙️ Operator / GitHub settings
+`formatBaseUnits(raw, decimals, maxFraction)` groups the whole part with commas, trims trailing zeros, and cuts extra fraction digits instead of rounding up.
 
-These cannot live only in git. After creating the repo from the template:
+## 📈 5. Analytics
 
-- [ ] Mark the repository as a **Template repository** (Settings → General) if clones should offer “Use this template”
-- [ ] Enable **GitHub Pages** from the `/docs` folder on `main` (or your docs branch)
-- [ ] Protect `main` and `develop` (required checks: `ci` / `check`; dismiss stale reviews as you prefer)
-- [ ] Bind npm **Trusted Publisher** to this repo’s `.github/workflows/release.yml` (`npm run npm:trust` after rename)
-- [ ] Optionally enable **Discussions** so `.github/DISCUSSION_TEMPLATE/` forms appear
-- [ ] Set description, topics, and homepage URL to match the renamed package
+`src/app/analytics-script.tsx` adds `<script src="https://udawg.com/analytics/script.js" defer>` only when the build sets `NEXT_PUBLIC_ANALYTICS=1`. The value is inlined at build time, so each export either has the tag or does not. The tracker sets no cookie, and `com-udawg-analytics` keeps the city-level location and drops the address (D19).
 
-## ✅ Readiness
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as 🧑 Browser on www or dapp
+    participant N as 🌐 udawg.com (NGINX)
+    participant S as 📈 com-udawg-analytics
+    participant Adm as 🛠️ admin.udawg.com/analytics/
 
-**Ready to use (P0/P1 + closed P2 gaps in-repo):** clone as a GitHub template for day-to-day library work through PR → Changesets → tag → npm Trusted Publishing. Includes publish/finish gate bypasses (policy C), `git:tag:version`, `npm:pack:smoke` in CI, FUNDING/CITATION/Discussion templates, package.json polish (`author`/`funding`/`sideEffects`, no lockfile in tarball), and Changesets-only CHANGELOG ownership.
+    B->>N: GET /analytics/script.js
+    N->>S: proxy
+    B->>N: POST /analytics/collect (first hit, no cookie)
+    N->>S: proxy → GeoLite2 city lookup, address dropped
+    B-->>S: wss://udawg.com/analytics/ws (open tab)
+    S-->>Adm: wss://admin.udawg.com/analytics/ws (Zero Trust)
+    Note over Adm: globe.gl plots { lat, lng } points
+```
 
-Release model: `changeset:add` on topic branches → publish opens the PR → merge → finish cleans up → on `release/*` or `hotfix/*` run `changeset:version` → publish into `main` → `npm run git:tag:version -- --push` → `release.yml` publishes → PR `main` into `develop`.
+The admin page loads `globe.gl` with a dynamic import after mount, because three.js needs the browser and cannot run while the static pages are generated.
 
-Chore/docs or empty support publish without a bump: `npm run gf:<type>:publish -- --allow-no-changeset` (or confirm on a TTY). Solo finish without an approving review: `npm run gf:<type>:finish -- --allow-unapproved` (or confirm on a TTY). Merged + issue-link gates stay hard.
+## 🧭 6. Scripts
 
-### P2 backlog (later)
+Every command runs through `npm run` or a `.devenv` script. The blueprint scripts are kept. This map shows the scripts this template adds or changes.
 
-**Still open (upstream / org / optional):**
+```mermaid
+flowchart LR
+    subgraph Dev["🧪 Develop"]
+        dev["next:dev"]
+        build["next:build / build"]
+        serve["next:serve"]
+        deps["npm:deps:add"]
+    end
+    subgraph Gate["✅ Gate"]
+        check["check"] --> tc["tsc:typecheck"] --> pc["prettier:check"] --> el["eslint:lint"] --> lc["layout:check"] --> vt["vitest:run"] --> nb["next:build"]
+    end
+    subgraph Ship["🐳 Image"]
+        db["docker:assets:build"] --> dv["docker:assets:verify"] --> dp["docker:assets:push"]
+    end
+    subgraph Repo["🧬 Repo and board"]
+        boot["gh:repo:bootstrap"]
+        devpub["git:develop:publish"]
+        board["gh:project:status"]
+    end
 
-- [ ] Extra support links in SUPPORT (Discord/forum) if the org has them
-- [ ] Optional Changesets GitHub Action that still respects version-branch rules
-- [ ] Dependabot/Renovate tuning for the eslint/typedoc stack
-- [ ] npm provenance badge after the first real publish
-- [ ] Confirm Trusted Publisher binding after `npm:trust` on a renamed package
-- [ ] Node matrix in CI if `engines.node` ever allows more than `.nvmrc` major `26`
-- [ ] Remove `minimatch` override + TypeDoc patch when upstream supports minimatch >=11.0.1 (**retained, blocked on upstream**)
-- [ ] Consumer clone dry-run checklist (rename → setup → feature → release dry-run)
-- [ ] Org-level template defaults (topics, Pages `docs/`, default branch policy)
-- [ ] Optional monorepo notes (out of scope until needed)
+    classDef dev fill:#0e7490,stroke:#67e8f9,color:#ffffff
+    classDef gate fill:#15803d,stroke:#86efac,color:#ffffff
+    classDef ship fill:#c2410c,stroke:#fdba74,color:#ffffff
+    classDef repo fill:#7e22ce,stroke:#d8b4fe,color:#ffffff
+    class dev,build,serve,deps dev
+    class check,tc,pc,el,lc,vt,nb gate
+    class db,dv,dp ship
+    class boot,devpub,board repo
+```
 
-**Closed in this pass:** FUNDING.yml, CITATION.cff, DISCUSSION_TEMPLATE, tag helper, pack smoke in CI, dual `changelog/generate.mjs` removed, devenv helper tests, gate bypasses, package.json polish, operator checklist, README numbering.
+| Script                                     | What it does                                                                                       |
+| :----------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `npm run next:dev`                         | Dev server with hot reload on `http://localhost:3000` (`-- --port 3001` to move it).               |
+| `npm run next:build`                       | Static export into `out/`. Fails if `out/index.html` is missing. `npm run build` is the same step. |
+| `npm run next:serve`                       | Serves `out/` on `http://localhost:3000` the way NGINX does. Run `next:build` first.               |
+| `npm run check`                            | `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, then `next:build`. |
+| `npm run npm:deps:add -- <spec>`           | Adds or upgrades a dependency and its lockfile entry (`-- --save-dev <spec>` for tooling).         |
+| `npm run docker:assets:build`              | Builds the `assets` image as `<package name>:local` (`-- --analytics`, `-- --tag <ref>`).          |
+| `npm run docker:assets:verify`             | Copies `/out` out of the image and checks `index.html`, `404.html`, `_next/`, `analytics/`.        |
+| `npm run docker:assets:push -- --tag <r>`  | Pushes the image to its registry, and `:latest` with `--latest`. Log in first.                     |
+| `npm run gh:repo:bootstrap -- <name>`      | Creates `UdawgOrg/<name>` from this template with merge commits only (`--template` marks it one).  |
+| `npm run git:develop:publish`              | First push of `develop` to `origin` on a new repo. Skips when it already exists.                   |
+| `npm run gh:project:status -- <n> <col>`   | Moves issue `<n>` to a column on the UpDawg Platform board. `gf:*:start` does this by itself.      |
+| `npm run clean:out` / `npm run clean:next` | Removes `out/` or `.next/`.                                                                        |
 
-## 🗺️ Layout
+## 🌿 7. Git Flow
+
+`main` holds released versions and `develop` holds the next one. Work starts from an issue, runs on a `feature/<issue>-<slug>` branch, and lands in `develop` through a pull request merged with a merge commit. A release branch bumps the version with Changesets, merges into `main`, and is tagged `v<version>`.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"git0": "#2563eb", "git1": "#16a34a", "git2": "#ea580c", "git3": "#9333ea", "gitBranchLabel0": "#ffffff", "gitBranchLabel1": "#ffffff", "gitBranchLabel2": "#ffffff", "gitBranchLabel3": "#ffffff"}}}%%
+gitGraph
+    commit id: "Initial commit"
+    branch develop
+    checkout develop
+    branch feature/5-docs
+    checkout feature/5-docs
+    commit id: "feat: ..."
+    checkout develop
+    merge feature/5-docs id: "Merge PR"
+    branch release/0.1.0
+    checkout release/0.1.0
+    commit id: "changeset:version"
+    checkout main
+    merge release/0.1.0 tag: "v0.1.0"
+    checkout develop
+    merge main id: "back-merge"
+```
+
+```bash
+npm run gf:feature:start -- <issue>-<slug>             # branch off develop, card to In Progress
+npm run changeset:add                                  # skip only for docs and chores
+npm run check                                          # the same gate as CI
+npm run gf:feature:publish -- --body-file .git/pr-body.md
+npm run gf:feature:finish -- --allow-unapproved --pr <n> --merge
+npm run gf:release:start -- <x.y.z>                    # then npm run changeset:version
+npm run gf:release:publish
+npm run gf:release:finish
+npm run git:tag:version -- --push                      # on main: starts release.yml
+```
+
+Publishing takes the PR title and assignees from the linked issue when the body has no `#` heading.
+
+## ✅ 8. CI and Release
+
+`ci.yml` runs `npm run check` on every pull request and on pushes to `main` and `develop`. `release.yml` runs on a `v*` tag. Both install Node 26 from `.nvmrc` with `npm clean-install`.
+
+```mermaid
+flowchart TD
+    PR["🔀 PR or push to main/develop"] --> CI["ci.yml"]
+    CI --> Setup1["setup: Node 26 + npm clean-install"] --> Check1["npm run check"]
+    Tag["🏷️ v* tag<br/>npm run git:tag:version -- --push"] --> REL["release.yml"]
+    REL --> Setup2["setup: Node 26 + npm clean-install"] --> Check2["npm run check"]
+    Check2 --> DB["npm run docker:assets:build<br/>--tag ghcr.io/udawgorg/&lt;repo&gt;:&lt;tag&gt;"]
+    DB --> DV["npm run docker:assets:verify"]
+    DV --> Login["docker/login-action<br/>ghcr.io + GITHUB_TOKEN"]
+    Login --> DP["npm run docker:assets:push --latest"]
+    DP --> GR["📢 GitHub Release<br/>generated notes"]
+    DP -.->|"later, INFRA-05"| Deploy["npm run deploy:static<br/>on the Swarm manager"]
+
+    classDef trig fill:#334155,stroke:#cbd5e1,color:#ffffff
+    classDef ci fill:#15803d,stroke:#86efac,color:#ffffff
+    classDef rel fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    classDef img fill:#c2410c,stroke:#fdba74,color:#ffffff
+    classDef later fill:#6b7280,stroke:#d1d5db,color:#ffffff,stroke-dasharray: 5 5
+    class PR,Tag trig
+    class CI,Setup1,Check1 ci
+    class REL,Setup2,Check2,GR rel
+    class DB,DV,Login,DP img
+    class Deploy later
+```
+
+The release runs inside this repo for now, with the same steps and permissions (`contents: write`, `packages: write`) as `com-udawg-tpl-fastify`. It needs no stored secret: `GITHUB_TOKEN` logs in to `ghcr.io` and creates the Release. When `com-udawg-infra` ships `reusable-release.yml` (INFRA-05), `release.yml` moves to it with `kind: assets`, as `TEMPLATES.md` §2 describes. That workflow also deploys over Tailscale with `npm run deploy:static`, which needs the `TAILSCALE_AUTHKEY` secret.
+
+## 🐳 9. The Assets Image
+
+The `Dockerfile` has two stages. The build stage installs with `npm clean-install --ignore-scripts` (the `prepare` hook needs `.devenv` and git, which that layer does not have) and runs `npm run build`. The final stage is `FROM scratch` and holds only `/out`, so it has no shell, no Node, and nothing to run.
+
+```mermaid
+flowchart LR
+    subgraph Build["🏗️ build stage: node:26-alpine"]
+        P["COPY package.json<br/>package-lock.json"] --> I["npm clean-install<br/>--ignore-scripts"]
+        I --> C["COPY . ."] --> A["ARG NEXT_PUBLIC_ANALYTICS"] --> NB["npm run build"]
+    end
+    subgraph Assets["📦 assets stage: FROM scratch"]
+        O["/out<br/>index.html, 404.html,<br/>_next/, analytics/"]
+    end
+    NB -->|"COPY --from=build /app/out /out"| O
+    O --> Vol["🌐 read-only NGINX volume<br/>com-udawg-edge-vps-1"]
+
+    classDef build fill:#0f766e,stroke:#5eead4,color:#ffffff
+    classDef assets fill:#b45309,stroke:#fcd34d,color:#ffffff
+    classDef edge fill:#14532d,stroke:#86efac,color:#ffffff
+    class P,I,C,A,NB build
+    class O assets
+    class Vol edge
+```
+
+`npm run docker:assets:build` then `npm run docker:assets:verify` build and check the same image locally in Docker Desktop. Verify prints whether the tracker tag is in `index.html`.
+
+## 📁 10. Layout
+
+```mermaid
+flowchart TD
+    Root["📁 com-udawg-tpl-nextjs"] --> App["src/app"]
+    Root --> Lib["src/lib"]
+    Root --> Tests["tests/unit"]
+    Root --> Dev[".devenv"]
+    App --> L["layout.tsx · page.tsx"]
+    App --> AS["analytics-script.tsx"]
+    App --> AP["analytics/page.tsx (admin)"]
+    Lib --> Am["amount.ts"]
+    Lib --> Api["api.ts · api-error.ts"]
+    Dev --> DN["deps/next: build, dev, serve"]
+    Dev --> TD["tools/docker/assets: build, verify, push"]
+    Dev --> TG["tools/gh/repo, tools/git/develop, tools/gh/project"]
+
+    classDef root fill:#1e293b,stroke:#94a3b8,color:#ffffff
+    classDef app fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    classDef lib fill:#a16207,stroke:#fde047,color:#ffffff
+    classDef test fill:#15803d,stroke:#86efac,color:#ffffff
+    classDef dev fill:#7e22ce,stroke:#d8b4fe,color:#ffffff
+    class Root root
+    class App,L,AS,AP app
+    class Lib,Am,Api lib
+    class Tests test
+    class Dev,DN,TD,TG dev
+```
 
 ```text
-.devenv/            Script library (prepare, setup, lib, tools, deps, utils)
-.husky/             Git hooks (Husky)
-.github/            Issues, PRs, workflows, labels, CONTRIBUTING, FUNDING, CITATION
-configs/            ESLint, Prettier, Vitest, TypeDoc, tsconfig pieces
-docs/               TypeDoc GitHub Pages site (tracked)
-src/                Library source (`base/`, `types/`, package root)
-tests/              Consumer, unit, and devenv helper tests
+src/
+├── app/
+│   ├── layout.tsx            # root shell, mounts AnalyticsScript
+│   ├── page.tsx              # placeholder home page
+│   ├── analytics-script.tsx  # cookieless tracker, NEXT_PUBLIC_ANALYTICS=1 only
+│   └── analytics/page.tsx    # admin only: globe.gl + wss://admin.udawg.com/analytics/ws
+└── lib/
+    ├── amount.ts             # bigint parse and format for sun and UDAWG base units
+    ├── api.ts                # apiFetch with credentials: "include"
+    └── api-error.ts          # ApiError for non-2xx answers
+tests/unit/                   # vitest for src/lib
+next.config.ts                # output: "export", unoptimized images, trailing slashes
+Dockerfile                    # build stage, then FROM scratch with /out
+.github/workflows/            # ci.yml (npm run check), release.yml (assets image + Release)
 ```
-
-`docs/` is the TypeDoc GitHub Pages site. Regenerate with `npm run docify:typedoc` and commit when the public API changes.
-
-## ⌨️ Key scripts
-
-| Script                    | Purpose                                                             |
-| ------------------------- | ------------------------------------------------------------------- |
-| `npm run setup`           | Git/Node checks, `npm clean-install` (runs `prepare`), then `check` |
-| `npm run gh:label:sync`   | Sync `.github/labels.json` with `gh`                                |
-| `npm run gh:setup`        | Ensure `gh` auth, then sync labels                                  |
-| `npm run check`           | Typecheck, format, lint, layout, tests, build                       |
-| `npm run npm:pack:smoke`  | Dry-run pack asserts `dist/` is in the publish tarball              |
-| `npm run git:tag:version` | Create (and optionally `--push`) `v*` from `package.json` on `main` |
-| `npm run docify:typedoc`  | Regenerate the Pages site into `docs/`                              |
-
-The full script table and prepare/setup order live in [CONTRIBUTING](.github/CONTRIBUTING.md). Tutorials are in [HOW-TO](.github/HOW-TO.md).
-
-## 🔗 Links
-
-- [Contributing](.github/CONTRIBUTING.md)
-- [How-to FAQ](.github/HOW-TO.md)
-- [Support](.github/SUPPORT.md)
-- [Code of Conduct](.github/CODE_OF_CONDUCT.md)
-- [Security](.github/SECURITY.md)
-- [Citation](.github/CITATION.cff)
-- [License](LICENSE)

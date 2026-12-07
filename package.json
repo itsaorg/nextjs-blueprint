@@ -1,7 +1,7 @@
 {
-  "name": "@itsaorg/ts-blueprint",
-  "description": "TypeScript library blueprint / GitHub template for Itsa repos",
-  "version": "1.0.2",
+  "name": "com-udawg-tpl-nextjs",
+  "description": "UpDawg Next.js static-export template (output: export) that com-udawg-www, com-udawg-admin, and com-udawg-dapp are created from",
+  "version": "0.1.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
@@ -11,49 +11,34 @@
     "url": "https://github.com/sponsors/astitvsingh"
   },
   "keywords": [
-    "typescript",
-    "library",
-    "blueprint",
-    "github",
+    "udawg",
+    "tron",
+    "nextjs",
+    "static-export",
+    "react",
+    "proof-of-reserve",
     "template"
   ],
   "license": "Apache-2.0",
+  "private": true,
   "type": "module",
-  "sideEffects": false,
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/itsaorg/ts-blueprint.git"
+    "url": "git+https://github.com/UdawgOrg/com-udawg-tpl-nextjs.git"
   },
-  "bugs": "https://github.com/itsaorg/ts-blueprint/issues",
-  "homepage": "https://itsaorg.github.io/ts-blueprint/",
+  "bugs": "https://github.com/UdawgOrg/com-udawg-tpl-nextjs/issues",
+  "homepage": "https://github.com/UdawgOrg/com-udawg-tpl-nextjs#readme",
   "engines": {
-    "node": "26"
+    "node": ">=26.0.0 <27.0.0"
   },
-  "files": [
-    "dist/",
-    "package.json",
-    "CHANGELOG.md",
-    "NOTICE",
-    "LICENSE",
-    "README.md"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
+  "packageManager": "npm@11.6.2",
   "scripts": {
     "prepare": "node .devenv/prepare.mjs",
     "husky:prepare": "node .devenv/deps/husky/prepare.mjs",
     "tsc:typecheck": "node .devenv/deps/tsc/typecheck.mjs",
     "tsc:emit": "node .devenv/deps/tsc/emit.mjs",
     "tsc:build": "node .devenv/deps/tsc/build.mjs",
+    "build": "npm run next:build",
     "format": "npm run format:check && npm run format:fix",
     "format:fix": "npm run prettier:write && npm run eslint:fix",
     "format:write": "npm run prettier:write && npm run eslint:fix && npm run layout:check",
@@ -74,7 +59,7 @@
     "clean:coverage": "node .devenv/utils/clean.mjs --path coverage --recursive",
     "clean:docs": "node .devenv/utils/clean.mjs --path docs --recursive",
     "clean:modules": "node .devenv/utils/clean.mjs --path node_modules --recursive",
-    "clean:all": "npm run clean:dist && npm run clean:coverage && npm run clean:docs && npm run clean:modules",
+    "clean:all": "npm run clean:dist && npm run clean:out && npm run clean:next && npm run clean:coverage && npm run clean:docs && npm run clean:modules",
     "docify:typedoc": "npm run clean:docs && npm run typedoc:build",
     "typedoc:build": "node .devenv/deps/typedoc/build.mjs",
     "changeset:add": "node .devenv/deps/changeset/add.mjs",
@@ -89,7 +74,6 @@
     "npm:list-published-versions": "node .devenv/tools/npm/listPublishedVersions.mjs",
     "npm:max-semver": "node .devenv/tools/npm/maxSemver.mjs",
     "npm:resolve-publish-dist-tag": "node .devenv/tools/npm/resolvePublishDistTag.mjs",
-    "prepublishOnly": "npm run tsc:build",
     "setup": "node .devenv/setup.mjs",
     "git:setup": "node .devenv/tools/git/setup.mjs",
     "git:tag:version": "node .devenv/tools/git/tag-version.mjs",
@@ -112,18 +96,34 @@
     "gf:release:finish": "node .devenv/tools/git-flow/release/finish.mjs",
     "gf:support:start": "node .devenv/tools/git-flow/support/start.mjs",
     "gf:support:publish": "node .devenv/tools/git-flow/support/publish.mjs",
-    "gf:support:finish": "node .devenv/tools/git-flow/support/finish.mjs"
+    "gf:support:finish": "node .devenv/tools/git-flow/support/finish.mjs",
+    "clean:out": "node .devenv/utils/clean.mjs --path out --recursive",
+    "clean:next": "node .devenv/utils/clean.mjs --path .next --recursive",
+    "next:build": "node .devenv/deps/next/build.mjs",
+    "next:dev": "node .devenv/deps/next/dev.mjs",
+    "next:serve": "node .devenv/deps/next/serve.mjs",
+    "npm:deps:add": "node .devenv/tools/npm/deps/add.mjs",
+    "gh:project:status": "node .devenv/tools/gh/project/status.mjs",
+    "gh:repo:bootstrap": "node .devenv/tools/gh/repo/bootstrap.mjs",
+    "git:develop:publish": "node .devenv/tools/git/develop/publish.mjs",
+    "docker:assets:build": "node .devenv/tools/docker/assets/build.mjs",
+    "docker:assets:verify": "node .devenv/tools/docker/assets/verify.mjs",
+    "docker:assets:push": "node .devenv/tools/docker/assets/push.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
     "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.5.1",
     "@types/node": "^26.6.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.0.3",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.1",
     "prettier": "^3.9.10",
@@ -136,7 +136,21 @@
     "minimatch": "^11.0.1"
   },
   "lint-staged": {
-    "*.{ts,js,mjs,cjs,json,md,yml,yaml}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
-    "*.ts": "eslint --config configs/eslint.config.js --fix"
+    "*.{ts,tsx,js,mjs,cjs,json,md,yml,yaml,css}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
+    "*.{ts,tsx}": "eslint --config configs/eslint.config.js --fix"
+  },
+  "githubProject": {
+    "owner": "UdawgOrg",
+    "number": 1,
+    "statusField": "Status",
+    "statuses": {
+      "start": "🏗️ In Progress"
+    }
+  },
+  "dependencies": {
+    "globe.gl": "^2.46.2",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
