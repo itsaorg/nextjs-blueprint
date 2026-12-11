@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- 771bd00: I add gf:release:backmerge (PR main into develop, merge commit), gh:run:watch for tag and branch runs, and the gh:pr:checks, gh:pr:edit and gh:comment:create scripts, and the issue forms now add new issues to the Master Roadmap board.
+
 ## 0.1.0
 
 ### Minor Changes
