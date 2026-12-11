@@ -216,7 +216,7 @@ flowchart LR
 | `npm run gh:project:status -- <n> <col>`   | Moves issue `<n>` to a column on the UpDawg Platform board. `gf:*:start` does this by itself.      |
 | `npm run gh:pr:checks -- <n> --watch`      | Waits for a pull request's checks and fails if one fails.                                          |
 | `npm run gh:pr:edit` / `gh:comment:create` | Edits a pull request (title, body, assignee) or posts a comment.                                   |
-| `npm run gh:run:watch -- --ref <tag>`      | Waits for the latest run of a workflow (`--workflow`, default `ci.yml`) on a branch or tag.        |
+| `npm run gh:run:watch -- <workflow> <ref>` | Waits for the newest run of a workflow on a branch or tag and fails if it fails.                   |
 | `npm run gf:release:backmerge`             | After a release, PR from `main` into `develop`, checks, merge commit (`-- --no-merge` to stop).    |
 | `npm run clean:out` / `npm run clean:next` | Removes `out/` or `.next/`.                                                                        |
 
@@ -254,7 +254,7 @@ npm run gf:release:start -- <x.y.z>                    # then npm run changeset:
 npm run gf:release:publish
 npm run gf:release:finish -- --allow-unapproved --pr <n> --merge
 npm run git:tag:version -- --push                      # on main: starts release.yml
-npm run gh:run:watch -- --workflow release.yml --ref v<x.y.z>
+npm run gh:run:watch -- release.yml v<x.y.z>
 npm run gf:release:backmerge                           # PR main → develop, merge commit
 ```
 
