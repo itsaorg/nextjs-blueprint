@@ -47,7 +47,7 @@ jobs:
       # 🔍 verify: /out holds index.html, 404.html, _next/, analytics/
       - run: npm run docker:assets:verify -- --tag "$IMAGE"
       # 🔑 login: ghcr.io with the workflow token (no stored secret)
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
