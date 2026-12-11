@@ -187,6 +187,8 @@ flowchart LR
         boot["gh:repo:bootstrap"]
         devpub["git:develop:publish"]
         board["gh:project:status"]
+        watch["gh:pr:checks · gh:run:watch"]
+        back["gf:release:backmerge"]
     end
 
     classDef dev fill:#0e7490,stroke:#67e8f9,color:#ffffff
@@ -196,7 +198,7 @@ flowchart LR
     class dev,build,serve,deps dev
     class check,tc,pc,el,lc,vt,nb gate
     class db,dv,dp ship
-    class boot,devpub,board repo
+    class boot,devpub,board,watch,back repo
 ```
 
 | Script                                     | What it does                                                                                       |
@@ -212,6 +214,10 @@ flowchart LR
 | `npm run gh:repo:bootstrap -- <name>`      | Creates `UdawgOrg/<name>` from this template with merge commits only (`--template` marks it one).  |
 | `npm run git:develop:publish`              | First push of `develop` to `origin` on a new repo. Skips when it already exists.                   |
 | `npm run gh:project:status -- <n> <col>`   | Moves issue `<n>` to a column on the UpDawg Platform board. `gf:*:start` does this by itself.      |
+| `npm run gh:pr:checks -- <n> --watch`      | Waits for a pull request's checks and fails if one fails.                                          |
+| `npm run gh:pr:edit` / `gh:comment:create` | Edits a pull request (title, body, assignee) or posts a comment.                                   |
+| `npm run gh:run:watch -- <workflow> <ref>` | Waits for the newest run of a workflow on a branch or tag and fails if it fails.                   |
+| `npm run gf:release:backmerge`             | After a release, PR from `main` into `develop`, checks, merge commit (`-- --no-merge` to stop).    |
 | `npm run clean:out` / `npm run clean:next` | Removes `out/` or `.next/`.                                                                        |
 
 ## 🌿 7. Git Flow
@@ -235,7 +241,7 @@ gitGraph
     checkout main
     merge release/0.1.0 tag: "v0.1.0"
     checkout develop
-    merge main id: "back-merge"
+    merge main id: "gf:release:backmerge"
 ```
 
 ```bash
@@ -246,9 +252,13 @@ npm run gf:feature:publish -- --body-file .git/pr-body.md
 npm run gf:feature:finish -- --allow-unapproved --pr <n> --merge
 npm run gf:release:start -- <x.y.z>                    # then npm run changeset:version
 npm run gf:release:publish
-npm run gf:release:finish
+npm run gf:release:finish -- --allow-unapproved --pr <n> --merge
 npm run git:tag:version -- --push                      # on main: starts release.yml
+npm run gh:run:watch -- release.yml v<x.y.z>
+npm run gf:release:backmerge                           # PR main → develop, merge commit
 ```
+
+`gf:release:finish` merges the release into `main` and deletes the release branch, but does not touch `develop`. `gf:release:backmerge` opens a pull request from `main` into `develop` (or reuses the open one), waits for its checks, and merges it with a merge commit, so `develop` carries the version and the CHANGELOG entry. Pull request checks use `npm run gh:pr:checks -- <n> --watch`, and `gh:pr:edit` and `gh:comment:create` change a PR or post a comment without a raw `gh` command.
 
 Publishing takes the PR title and assignees from the linked issue when the body has no `#` heading.
 
