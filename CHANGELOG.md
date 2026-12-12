@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+### Patch Changes
+
+- d272312: I ignore the AGENTS.md that Next.js generates, so a repo made from this template keeps a clean tree after next dev or next build.
+
 ## 0.3.0
 
 ### Minor Changes
