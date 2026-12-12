@@ -7,7 +7,7 @@
 
 This is the GitHub template I use to create the three static UpDawg front ends: `com-udawg-www` (`udawg.com`), `com-udawg-admin` (`admin.udawg.com`), and `com-udawg-dapp` (`dapp.udawg.com`). It is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) and keeps its `.devenv`, Husky, Changesets, Git Flow scripts, and `npm run check`.
 
-Each app is a Next.js 16 static export (`output: "export"`, decision D12). `next build` writes a plain `out/` folder with no server code and no API routes. A `v*` tag ships that folder as an assets-only image (`FROM scratch` with `/out`), and NGINX serves it from a read-only volume on `com-udawg-edge-vps-1`. The design lives in `com-udawg-infra` (`TEMPLATES.md` §7, `PLAN.md` §4.3).
+Each app is a Next.js 16 static export (`output: "export"`, decision D12). `next build` writes a plain `out/` folder with no server code and no API routes. A `v*` tag ships that folder as an assets-only image (`FROM scratch` with `/out`), and NGINX serves it from a read-only volume on `com-udawg-edge-vps-1`. The design lives in `com-udawg-infra` (`manuals/TEMPLATES.md` §7, `manuals/PLAN.md` §4.3).
 
 ---
 
@@ -291,7 +291,7 @@ flowchart TD
     class Deploy later
 ```
 
-The release runs inside this repo for now, with the same steps and permissions (`contents: write`, `packages: write`) as `com-udawg-tpl-fastify`. It needs no stored secret: `GITHUB_TOKEN` logs in to `ghcr.io` and creates the Release. When `com-udawg-infra` ships `reusable-release.yml` (INFRA-05), `release.yml` moves to it with `kind: assets`, as `TEMPLATES.md` §2 describes. That workflow also deploys over Tailscale with `npm run deploy:static`, which needs the `TAILSCALE_AUTHKEY` secret.
+The release runs inside this repo for now, with the same steps and permissions (`contents: write`, `packages: write`) as `com-udawg-tpl-fastify`. It needs no stored secret: `GITHUB_TOKEN` logs in to `ghcr.io` and creates the Release. When `com-udawg-infra` ships `reusable-release.yml` (INFRA-05), `release.yml` moves to it with `kind: assets`, as `manuals/TEMPLATES.md` §2 describes. That workflow also deploys over Tailscale with `npm run deploy:static`, which needs the `TAILSCALE_AUTHKEY` secret.
 
 ## 🐳 9. The Assets Image
 
