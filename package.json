@@ -1,7 +1,7 @@
 {
   "name": "com-udawg-tpl-nextjs",
   "description": "UpDawg Next.js static-export template (output: export) that com-udawg-www, com-udawg-admin, and com-udawg-dapp are created from",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
