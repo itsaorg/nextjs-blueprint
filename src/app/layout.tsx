@@ -12,6 +12,7 @@
  * ============================================================== */
 
 import { AnalyticsScript } from "./analytics-script";
+import "./globals.css";
 
 export const metadata = { title: "UpDawg" };
 

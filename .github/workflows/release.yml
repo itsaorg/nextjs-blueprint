@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v7
       # 🧰 setup: Node from .nvmrc + npm clean-install
       - uses: ./.github/actions/setup
-      # ✅ check: full CI gate, including next:build
+      # ✅ check: full CI gate, including nextjs:build
       - id: check
         run: npm run check
       # 🐳 build: the assets target, tagged for ghcr.io

@@ -68,7 +68,8 @@ SPDX-License-Identifier: Apache-2.0
 - The session is the `.udawg.com` `HttpOnly` cookie from `com-udawg-auth`. The app never reads or stores a token in `localStorage`.
 - Wallet actions are unsigned transactions from `@udawgorg/contracts`, signed in TronLink. Amounts arrive as decimal strings and are formatted from `bigint`.
 - The analytics script is cookieless and loads only on `www` and `dapp`.
-- `npm run next:dev` runs the dev server, `npm run next:build` writes `out/`, and `npm run next:serve` previews `out/` the way NGINX serves it. `npm run check` ends with `next:build`.
+- `npm run nextjs:dev` runs the dev server, `npm run nextjs:build` writes `out/`, and `npm run nextjs:start` previews `out/` the way NGINX serves it. `npm run check` ends with `nextjs:build`. The `create-next-app` names `dev`, `build`, `start` and `lint` call those scripts, and `nextjs:typegen` and `nextjs:info` wrap `next typegen` and `next info`.
+- Before a template release I run `npm run npm:deps:update`, so repos created from it start without a batch of Dependabot pull requests.
 - Every call to `api.udawg.com` or `auth.udawg.com` goes through `apiFetch` in `src/lib/api.ts`, which always sends `credentials: "include"`. Amounts go through `src/lib/amount.ts` (`parseBaseUnits`, `formatSun`, `formatUdawgBase`).
 - `src/app/analytics/` is the admin globe page. `www` and `dapp` delete it after they are created from this template.
 - A new app repo starts with `npm run gh:repo:bootstrap -- <name>`, then `npm run setup` and `npm run git:develop:publish` in the clone. `npm run docker:assets:build` and `npm run docker:assets:verify` build and check the assets image before a release.
