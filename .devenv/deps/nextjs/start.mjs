@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 
 /** ==============================================================
- * 🌐 Next serve
+ * 🌐 Next.js start
  * ---------------------------------------------------------------
- * Serves the built `out/` folder on http://localhost:3000 with a
+ * `next start` cannot serve `output: "export"`, so this serves the
+ * built `out/` folder on http://localhost:3000 with a
  * small static file server, the same files NGINX serves in
  * production (`trailingSlash: true` maps /path/ to
- * /path/index.html). Run `npm run next:build` first.
+ * /path/index.html). Run `npm run nextjs:build` first.
  *
  * HOW TO RUN:
- *   npm run next:serve
- *   npm run next:serve -- --port 3001
- *   node .devenv/deps/next/serve.mjs
+ *   npm run nextjs:start
+ *   npm run nextjs:start -- --port 3001
+ *   node .devenv/deps/nextjs/start.mjs
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -20,9 +21,9 @@
  * ============================================================== */
 
 /**
- * npm script `next:serve` — preview the static export locally.
+ * npm script `nextjs:start` — preview the static export locally.
  *
- * @module next-serve
+ * @module nextjs-start
  */
 
 import fs from "node:fs";
@@ -47,7 +48,7 @@ const types = {
 };
 
 if (!fs.existsSync(path.join(root, "index.html"))) {
-  logError("out/index.html is missing. Run npm run next:build first.");
+  logError("out/index.html is missing. Run npm run nextjs:build first.");
   process.exit(1);
 }
 if (!Number.isInteger(port) || port <= 0) {
@@ -55,7 +56,23 @@ if (!Number.isInteger(port) || port <= 0) {
   process.exit(1);
 }
 
-boxBanner("▶️  next:serve");
+/**
+ * The export writes a page's prefetch payload as
+ * `<page>/__next.<page>/__PAGE__.txt`, but the client asks for
+ * `<page>/__next.<page>.__PAGE__.txt`. Maps the second to the first.
+ *
+ * @param {string} file - The requested file that does not exist.
+ * @returns {string} The file the export wrote, or `file` unchanged.
+ */
+function prefetchFile(file) {
+  const name = path.basename(file);
+  if (!name.startsWith("__next.") || !name.endsWith(".__PAGE__.txt")) {
+    return file;
+  }
+  return path.join(path.dirname(file), name.slice(0, -".__PAGE__.txt".length), "__PAGE__.txt");
+}
+
+boxBanner("▶️  nextjs:start");
 http
   .createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -66,6 +83,9 @@ http
     }
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
       file = path.join(file, "index.html");
+    }
+    if (!fs.existsSync(file)) {
+      file = prefetchFile(file);
     }
     if (!fs.existsSync(file)) {
       file = path.join(root, "404.html");

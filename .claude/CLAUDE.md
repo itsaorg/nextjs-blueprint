@@ -9,7 +9,7 @@ This file is the shared rule set for every repository in the `com.udawg/` worksp
 
 ## 📚 Read First
 
-Before I change code or architecture, I read `com-udawg-infra/README.md`, then in order: `ARCHITECTURE.md`, `TOKEN-AND-CONTRACTS.md`, `PLAN.md`, `KT.md`, `TEMPLATES.md`, `DEPLOYMENT-TUTORIAL-GUIDE.md`, `MAINTENANCE-TUTORIAL-GUIDE.md`. A decision marked `✅ Locked` in `ARCHITECTURE.md` §1 changes only by editing that table first. `D16` (settlement) is pending and is not built.
+Before I change code or architecture, I read `com-udawg-infra/README.md`, then in order from `com-udawg-infra/manuals/`: `ARCHITECTURE.md`, `TOKEN-AND-CONTRACTS.md`, `PLAN.md`, `KT.md`, `TEMPLATES.md`, `DEPLOYMENT-TUTORIAL-GUIDE.md`, `MAINTENANCE-TUTORIAL-GUIDE.md`. A decision marked `✅ Locked` in `manuals/ARCHITECTURE.md` §1 changes only by editing that table first. `D16` (settlement) is pending and is not built.
 
 ## ⚙️ Runtime and Tooling
 
@@ -27,7 +27,7 @@ When a repository needs a command that no script covers yet, I add the script fi
 2. It opens with the blueprint header block: an emoji title, what it does, a `HOW TO RUN:` example, and the Apache-2.0 license lines.
 3. It runs commands through `.devenv/lib/tool-lib.mjs` (`run`, `forwardedArgs`, `logGo`, `logOk`, `logSkip`), takes its arguments after `--`, and exits non-zero on failure.
 4. I add an `npm run` entry named `<area>:<topic>:<action>` that calls `node .devenv/...`.
-5. I list it in `KT.md` §2 and, when it is shared by every repository, in `TEMPLATES.md` §2.
+5. I list it in `com-udawg-infra/manuals/KT.md` §2 and, when it is shared by every repository, in `com-udawg-infra/manuals/TEMPLATES.md` §2.
 
 A script lands through the same issue, branch, and pull request as any other change.
 
@@ -68,7 +68,8 @@ SPDX-License-Identifier: Apache-2.0
 - The session is the `.udawg.com` `HttpOnly` cookie from `com-udawg-auth`. The app never reads or stores a token in `localStorage`.
 - Wallet actions are unsigned transactions from `@udawgorg/contracts`, signed in TronLink. Amounts arrive as decimal strings and are formatted from `bigint`.
 - The analytics script is cookieless and loads only on `www` and `dapp`.
-- `npm run next:dev` runs the dev server, `npm run next:build` writes `out/`, and `npm run next:serve` previews `out/` the way NGINX serves it. `npm run check` ends with `next:build`.
+- `npm run nextjs:dev` runs the dev server, `npm run nextjs:build` writes `out/`, and `npm run nextjs:start` previews `out/` the way NGINX serves it. `npm run check` ends with `nextjs:build`. The `create-next-app` names `dev`, `build`, `start` and `lint` call those scripts, and `nextjs:typegen` and `nextjs:info` wrap `next typegen` and `next info`.
+- Before a template release I run `npm run npm:deps:update`, so repos created from it start without a batch of Dependabot pull requests.
 - Every call to `api.udawg.com` or `auth.udawg.com` goes through `apiFetch` in `src/lib/api.ts`, which always sends `credentials: "include"`. Amounts go through `src/lib/amount.ts` (`parseBaseUnits`, `formatSun`, `formatUdawgBase`).
 - `src/app/analytics/` is the admin globe page. `www` and `dapp` delete it after they are created from this template.
 - A new app repo starts with `npm run gh:repo:bootstrap -- <name>`, then `npm run setup` and `npm run git:develop:publish` in the clone. `npm run docker:assets:build` and `npm run docker:assets:verify` build and check the assets image before a release.

@@ -7,7 +7,7 @@
 
 This is the GitHub template I use to create the three static UpDawg front ends: `com-udawg-www` (`udawg.com`), `com-udawg-admin` (`admin.udawg.com`), and `com-udawg-dapp` (`dapp.udawg.com`). It is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) and keeps its `.devenv`, Husky, Changesets, Git Flow scripts, and `npm run check`.
 
-Each app is a Next.js 16 static export (`output: "export"`, decision D12). `next build` writes a plain `out/` folder with no server code and no API routes. A `v*` tag ships that folder as an assets-only image (`FROM scratch` with `/out`), and NGINX serves it from a read-only volume on `com-udawg-edge-vps-1`. The design lives in `com-udawg-infra` (`TEMPLATES.md` §7, `PLAN.md` §4.3).
+Each app is a Next.js 16 static export (`output: "export"`, decision D12). `next build` writes a plain `out/` folder with no server code and no API routes. A `v*` tag ships that folder as an assets-only image (`FROM scratch` with `/out`), and NGINX serves it from a read-only volume on `com-udawg-edge-vps-1`. The design lives in `com-udawg-infra` (`manuals/TEMPLATES.md` §7, `manuals/PLAN.md` §4.3).
 
 ---
 
@@ -35,7 +35,7 @@ The template produces static files only. Everything dynamic comes from the brows
 ```mermaid
 flowchart LR
     subgraph Repo["📦 com-udawg-tpl-nextjs"]
-        Src["src/app + src/lib"] --> Build["npm run next:build"]
+        Src["src/app + src/lib"] --> Build["npm run nextjs:build"]
         Build --> Out["out/ (HTML, JS, CSS)"]
     end
     Out --> Image["🐳 assets image<br/>FROM scratch /out"]
@@ -85,7 +85,8 @@ flowchart TD
 1. From this clone I run `npm run gh:repo:bootstrap -- <name>`. It creates the private repo in `UdawgOrg` from this template and allows merge commits only. `--dry-run` prints the `gh` commands first.
 2. I clone the new repo into `com.udawg/` beside the others, run `npm run setup`, then `npm run git:develop:publish` once so `origin/develop` exists for `gf:feature:start`.
 3. I set the name, description, and URLs in `package.json`, `NOTICE`, and `.github/CITATION.cff`, and append the app's own `## 🎯 This Repository` section to `.claude/CLAUDE.md`.
-4. `www` and `dapp` delete `src/app/analytics/` and set `ARG NEXT_PUBLIC_ANALYTICS="1"` in their `Dockerfile`. `admin` keeps both as they are.
+4. `www` and `dapp` delete `src/app/analytics/`, drop `"analytics"` from `REQUIRED_OUT_PATHS` in `.devenv/tools/docker/assets/lib.mjs`, and build their release image with `docker:assets:build -- --analytics`. `admin` keeps all three as they are.
+5. I run `npm run gh:pr:dependabot -- list` and merge what Dependabot opened. A template released after `npm run npm:deps:update` leaves little or nothing there.
 
 ## 🔒 3. Session Cookie and API Calls
 
@@ -172,13 +173,15 @@ Every command runs through `npm run` or a `.devenv` script. The blueprint script
 ```mermaid
 flowchart LR
     subgraph Dev["🧪 Develop"]
-        dev["next:dev"]
-        build["next:build / build"]
-        serve["next:serve"]
-        deps["npm:deps:add"]
+        dev["nextjs:dev"]
+        build["nextjs:build / build"]
+        serve["nextjs:start"]
+        start2["dev · build · start · lint"]
+        typegen["nextjs:typegen · nextjs:info"]
+        deps["npm:deps:add · outdated · update · remove"]
     end
     subgraph Gate["✅ Gate"]
-        check["check"] --> tc["tsc:typecheck"] --> pc["prettier:check"] --> el["eslint:lint"] --> lc["layout:check"] --> vt["vitest:run"] --> nb["next:build"]
+        check["check"] --> tc["tsc:typecheck"] --> pc["prettier:check"] --> el["eslint:lint"] --> lc["layout:check"] --> vt["vitest:run"] --> nb["nextjs:build"]
     end
     subgraph Ship["🐳 Image"]
         db["docker:assets:build"] --> dv["docker:assets:verify"] --> dp["docker:assets:push"]
@@ -195,30 +198,36 @@ flowchart LR
     classDef gate fill:#15803d,stroke:#86efac,color:#ffffff
     classDef ship fill:#c2410c,stroke:#fdba74,color:#ffffff
     classDef repo fill:#7e22ce,stroke:#d8b4fe,color:#ffffff
-    class dev,build,serve,deps dev
+    class dev,build,serve,start2,typegen,deps dev
     class check,tc,pc,el,lc,vt,nb gate
     class db,dv,dp ship
     class boot,devpub,board,watch,back repo
 ```
 
-| Script                                     | What it does                                                                                       |
-| :----------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| `npm run next:dev`                         | Dev server with hot reload on `http://localhost:3000` (`-- --port 3001` to move it).               |
-| `npm run next:build`                       | Static export into `out/`. Fails if `out/index.html` is missing. `npm run build` is the same step. |
-| `npm run next:serve`                       | Serves `out/` on `http://localhost:3000` the way NGINX does. Run `next:build` first.               |
-| `npm run check`                            | `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, then `next:build`. |
-| `npm run npm:deps:add -- <spec>`           | Adds or upgrades a dependency and its lockfile entry (`-- --save-dev <spec>` for tooling).         |
-| `npm run docker:assets:build`              | Builds the `assets` image as `<package name>:local` (`-- --analytics`, `-- --tag <ref>`).          |
-| `npm run docker:assets:verify`             | Copies `/out` out of the image and checks `index.html`, `404.html`, `_next/`, `analytics/`.        |
-| `npm run docker:assets:push -- --tag <r>`  | Pushes the image to its registry, and `:latest` with `--latest`. Log in first.                     |
-| `npm run gh:repo:bootstrap -- <name>`      | Creates `UdawgOrg/<name>` from this template with merge commits only (`--template` marks it one).  |
-| `npm run git:develop:publish`              | First push of `develop` to `origin` on a new repo. Skips when it already exists.                   |
-| `npm run gh:project:status -- <n> <col>`   | Moves issue `<n>` to a column on the UpDawg Platform board. `gf:*:start` does this by itself.      |
-| `npm run gh:pr:checks -- <n> --watch`      | Waits for a pull request's checks and fails if one fails.                                          |
-| `npm run gh:pr:edit` / `gh:comment:create` | Edits a pull request (title, body, assignee) or posts a comment.                                   |
-| `npm run gh:run:watch -- <workflow> <ref>` | Waits for the newest run of a workflow on a branch or tag and fails if it fails.                   |
-| `npm run gf:release:backmerge`             | After a release, PR from `main` into `develop`, checks, merge commit (`-- --no-merge` to stop).    |
-| `npm run clean:out` / `npm run clean:next` | Removes `out/` or `.next/`.                                                                        |
+| Script                                     | What it does                                                                                         |
+| :----------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| `npm run nextjs:dev`                       | Dev server with hot reload on `http://localhost:3000` (`-- --port 3001` to move it).                 |
+| `npm run nextjs:build`                     | Static export into `out/`. Fails if `out/index.html` is missing. `npm run build` is the same step.   |
+| `npm run nextjs:start`                     | Serves `out/` on `http://localhost:3000` the way NGINX does (`next start` cannot serve an export).   |
+| `npm run check`                            | `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, then `nextjs:build`. |
+| `npm run npm:deps:add -- <spec>`           | Adds or upgrades a dependency and its lockfile entry (`-- --save-dev <spec>` for tooling).           |
+| `npm run npm:deps:outdated`                | Lists dependencies that are behind; `-- --strict` fails when any are.                                |
+| `npm run npm:deps:update`                  | Moves dependencies to the newest version in their major. Run it before every template release.       |
+| `npm run npm:deps:remove -- <name>`        | Removes a dependency and its lockfile entry.                                                         |
+| `npm run nextjs:typegen`                   | Writes the route, page and layout types into `.next/types` without a full build.                     |
+| `npm run nextjs:info`                      | Prints the system and Next.js versions a Next.js bug report asks for.                                |
+| `npm run dev` / `build` / `start` / `lint` | The `create-next-app` names: `nextjs:dev`, `nextjs:build`, `nextjs:start` and `eslint:lint`.         |
+| `npm run docker:assets:build`              | Builds the `assets` image as `<package name>:local` (`-- --analytics`, `-- --tag <ref>`).            |
+| `npm run docker:assets:verify`             | Copies `/out` out of the image and checks `index.html`, `404.html`, `_next/`, `analytics/`.          |
+| `npm run docker:assets:push -- --tag <r>`  | Pushes the image to its registry, and `:latest` with `--latest`. Log in first.                       |
+| `npm run gh:repo:bootstrap -- <name>`      | Creates `UdawgOrg/<name>` from this template with merge commits only (`--template` marks it one).    |
+| `npm run git:develop:publish`              | First push of `develop` to `origin` on a new repo. Skips when it already exists.                     |
+| `npm run gh:project:status -- <n> <col>`   | Moves issue `<n>` to a column on the UpDawg Platform board. `gf:*:start` does this by itself.        |
+| `npm run gh:pr:checks -- <n> --watch`      | Waits for a pull request's checks and fails if one fails.                                            |
+| `npm run gh:pr:edit` / `gh:comment:create` | Edits a pull request (title, body, assignee) or posts a comment.                                     |
+| `npm run gh:run:watch -- <workflow> <ref>` | Waits for the newest run of a workflow on a branch or tag and fails if it fails.                     |
+| `npm run gf:release:backmerge`             | After a release, PR from `main` into `develop`, checks, merge commit (`-- --no-merge` to stop).      |
+| `npm run clean:out` / `npm run clean:next` | Removes `out/` or `.next/`.                                                                          |
 
 ## 🌿 7. Git Flow
 
@@ -291,7 +300,7 @@ flowchart TD
     class Deploy later
 ```
 
-The release runs inside this repo for now, with the same steps and permissions (`contents: write`, `packages: write`) as `com-udawg-tpl-fastify`. It needs no stored secret: `GITHUB_TOKEN` logs in to `ghcr.io` and creates the Release. When `com-udawg-infra` ships `reusable-release.yml` (INFRA-05), `release.yml` moves to it with `kind: assets`, as `TEMPLATES.md` §2 describes. That workflow also deploys over Tailscale with `npm run deploy:static`, which needs the `TAILSCALE_AUTHKEY` secret.
+The release runs inside this repo for now, with the same steps and permissions (`contents: write`, `packages: write`) as `com-udawg-tpl-fastify`. It needs no stored secret: `GITHUB_TOKEN` logs in to `ghcr.io` and creates the Release. When `com-udawg-infra` ships `reusable-release.yml` (INFRA-05), `release.yml` moves to it with `kind: assets`, as `manuals/TEMPLATES.md` §2 describes. That workflow also deploys over Tailscale with `npm run deploy:static`, which needs the `TAILSCALE_AUTHKEY` secret.
 
 ## 🐳 9. The Assets Image
 
@@ -332,7 +341,7 @@ flowchart TD
     App --> AP["analytics/page.tsx (admin)"]
     Lib --> Am["amount.ts"]
     Lib --> Api["api.ts · api-error.ts"]
-    Dev --> DN["deps/next: build, dev, serve"]
+    Dev --> DN["deps/nextjs: dev, build, start, typegen, info"]
     Dev --> TD["tools/docker/assets: build, verify, push"]
     Dev --> TG["tools/gh/repo, tools/git/develop, tools/gh/project"]
 
@@ -351,14 +360,18 @@ flowchart TD
 ```text
 src/
 ├── app/
-│   ├── layout.tsx            # root shell, mounts AnalyticsScript
+│   ├── layout.tsx            # root shell, imports globals.css, mounts AnalyticsScript
 │   ├── page.tsx              # placeholder home page
+│   ├── not-found.tsx         # 404 page, exported as out/404.html
+│   ├── globals.css           # system fonts, light and dark
+│   ├── icon.svg              # app icon (favicon), replaced per app
 │   ├── analytics-script.tsx  # cookieless tracker, NEXT_PUBLIC_ANALYTICS=1 only
 │   └── analytics/page.tsx    # admin only: globe.gl + wss://admin.udawg.com/analytics/ws
 └── lib/
     ├── amount.ts             # bigint parse and format for sun and UDAWG base units
     ├── api.ts                # apiFetch with credentials: "include"
     └── api-error.ts          # ApiError for non-2xx answers
+public/                       # static files served from the site root
 tests/unit/                   # vitest for src/lib
 next.config.ts                # output: "export", unoptimized images, trailing slashes
 Dockerfile                    # build stage, then FROM scratch with /out
