@@ -5,7 +5,7 @@
  * ---------------------------------------------------------------
  * Local/CI quality gate. Runs scripts in order: `tsc:typecheck`,
  * `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`,
- * then `next:build`, the static export into out/ that the assets
+ * then `nextjs:build`, the static export into out/ that the assets
  * image ships. Stops at the first failure. Does not collect
  * coverage — use `vitest:coverage` separately when you need it.
  *
@@ -45,7 +45,7 @@ const steps = [
   "eslint:lint",
   "layout:check",
   "vitest:run",
-  "next:build",
+  "nextjs:build",
 ];
 
 const { name, version } = readPackageIdentity();
