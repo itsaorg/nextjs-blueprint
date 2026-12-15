@@ -11,5 +11,5 @@
  * ============================================================== */
 
 export default function Page() {
-  return <main>UpDawg</main>;
+  return <main>My site</main>;
 }

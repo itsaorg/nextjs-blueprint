@@ -1,7 +1,7 @@
 /** ==============================================================
  * ⚙️ Next.js config
  * ---------------------------------------------------------------
- * Static export only (D12): `next build` writes out/, which the
+ * Static export only: `next build` writes out/, which the
  * assets image copies into the read-only NGINX volume. No server,
  * no API routes, no image optimizer.
  *

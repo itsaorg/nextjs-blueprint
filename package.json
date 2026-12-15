@@ -1,6 +1,6 @@
 {
-  "name": "com-udawg-tpl-nextjs",
-  "description": "UpDawg Next.js static-export template (output: export) that com-udawg-www, com-udawg-admin, and com-udawg-dapp are created from",
+  "name": "@itsaorg/nextjs-blueprint",
+  "description": "Next.js static-export blueprint: App Router, bigint amounts, a cookie-session API client and an NGINX assets image, with the ts-blueprint toolchain and an init CLI",
   "version": "0.3.1",
   "author": {
     "name": "Astitv Singh",
@@ -11,23 +11,21 @@
     "url": "https://github.com/sponsors/astitvsingh"
   },
   "keywords": [
-    "udawg",
-    "tron",
+    "typescript",
     "nextjs",
-    "static-export",
     "react",
-    "proof-of-reserve",
+    "static-export",
+    "blueprint",
     "template"
   ],
   "license": "Apache-2.0",
-  "private": true,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/UdawgOrg/com-udawg-tpl-nextjs.git"
+    "url": "git+https://github.com/itsaorg/nextjs-blueprint.git"
   },
-  "bugs": "https://github.com/UdawgOrg/com-udawg-tpl-nextjs/issues",
-  "homepage": "https://github.com/UdawgOrg/com-udawg-tpl-nextjs#readme",
+  "bugs": "https://github.com/itsaorg/nextjs-blueprint/issues",
+  "homepage": "https://github.com/itsaorg/nextjs-blueprint#readme",
   "engines": {
     "node": ">=26.0.0 <27.0.0"
   },
@@ -168,18 +166,27 @@
     "*.{ts,tsx,js,mjs,cjs,json,md,yml,yaml,css}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
     "*.{ts,tsx}": "eslint --config configs/eslint.config.js --fix"
   },
-  "githubProject": {
-    "owner": "UdawgOrg",
-    "number": 1,
-    "statusField": "Status",
-    "statuses": {
-      "start": "🏗️ In Progress"
-    }
-  },
   "dependencies": {
     "globe.gl": "^2.46.2",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "bin": {
+    "nextjs-blueprint": "cli/main.js"
+  },
+  "files": [
+    "cli/",
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "blueprint": {
+    "private": true
   }
 }

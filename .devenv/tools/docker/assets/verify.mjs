@@ -12,7 +12,7 @@
  *
  * HOW TO RUN:
  *   npm run docker:assets:verify
- *   npm run docker:assets:verify -- --tag com-udawg-www:local
+ *   npm run docker:assets:verify -- --tag my-site:local
  *   npm run docker:assets:verify -- --keep
  *
  * ---------------------------------------------------------------
@@ -44,7 +44,7 @@ import { REQUIRED_OUT_PATHS, resolveImageTag } from "./lib.mjs";
 const args = forwardedArgs();
 const tag = resolveImageTag(args);
 const keep = args.includes("--keep");
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "udawg-assets-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blueprint-assets-"));
 let container = "";
 
 boxBanner(`🔍 docker:assets:verify — ${tag}`);
@@ -60,7 +60,7 @@ try {
     process.exitCode = 1;
   } else {
     const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
-    const analytics = html.includes("udawg.com/analytics/script.js");
+    const analytics = html.includes("/analytics/script.js");
     logOk(`${tag} holds the static export (${REQUIRED_OUT_PATHS.join(", ")})`);
     logInfo(`analytics tag in index.html: ${analytics ? "yes" : "no"}`);
     if (keep) {

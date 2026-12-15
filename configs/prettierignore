@@ -6,3 +6,5 @@ out/
 .next/
 next-env.d.ts
 AGENTS.md
+# 📤 cli/: compiled init CLI from ts-blueprint (npm run cli:export)
+cli/

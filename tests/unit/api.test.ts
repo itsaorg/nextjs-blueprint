@@ -30,7 +30,7 @@ describe("apiFetch", () => {
 
     expect(body.balance).toBe("1000000");
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.udawg.com/v1/me");
+    expect(url).toBe("http://localhost:4001/v1/me");
     expect(init.credentials).toBe("include");
     expect(new Headers(init.headers).get("Accept")).toBe("application/json");
   });
@@ -42,7 +42,7 @@ describe("apiFetch", () => {
     await apiFetch("/session", { credentials: "omit" }, AUTH_URL);
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://auth.udawg.com/session");
+    expect(url).toBe("http://localhost:4000/session");
     expect(init.credentials).toBe("include");
   });
 
