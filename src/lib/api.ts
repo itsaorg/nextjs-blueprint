@@ -2,8 +2,8 @@
  * 🔌 API client
  * ---------------------------------------------------------------
  * fetch for the static apps. Every call sends credentials, so the
- * HttpOnly; Secure; SameSite=Lax; Domain=.udawg.com session cookie
- * set by com-udawg-auth travels with it. The app never reads,
+ * HttpOnly; Secure; SameSite=Lax session cookie that your auth
+ * service sets on the parent domain travels with it. The app never reads,
  * stores, or forwards a token itself (no localStorage).
  *
  * HOW TO RUN:
@@ -18,14 +18,14 @@
 
 import { ApiError } from "./api-error";
 
-/** Base URL of com-udawg-api, inlined at build time. */
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://api.udawg.com";
+/** Base URL of the API service, inlined at build time. */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4001";
 
-/** Base URL of com-udawg-auth, inlined at build time. */
-export const AUTH_URL = process.env.NEXT_PUBLIC_AUTH_URL ?? "https://auth.udawg.com";
+/** Base URL of the auth service, inlined at build time. */
+export const AUTH_URL = process.env.NEXT_PUBLIC_AUTH_URL ?? "http://localhost:4000";
 
 /**
- * Calls an UpDawg service with the session cookie and parses the JSON answer.
+ * Calls an API or auth service with the session cookie and parses the JSON answer.
  * Amounts in the answer stay decimal strings; read them with parseBaseUnits.
  *
  * @param path - Path on the service, e.g. "/v1/me".

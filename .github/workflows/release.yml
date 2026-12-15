@@ -3,13 +3,11 @@
 # =============================================================================
 # 📌 Purpose: on a `v*` tag, run the same gate as CI, build the Dockerfile
 #    `assets` target (FROM scratch with /out), check /out, push it to
-#    ghcr.io/udawgorg/<repo>:<tag> and :latest, then create the GitHub
-#    Release with generated notes. Same steps and permissions as
-#    com-udawg-tpl-fastify, through this repo's npm scripts.
-# 🔁 Moves to UdawgOrg/com-udawg-infra reusable-release.yml with
-#    `kind: assets` (TEMPLATES §2) once INFRA-05 ships it. That workflow
-#    also runs `npm run deploy:static` on the Swarm manager over Tailscale.
-# 📈 www and dapp set `ARG NEXT_PUBLIC_ANALYTICS="1"` in their Dockerfile.
+#    ghcr.io/<owner>/<repo>:<tag> and :latest, then create the GitHub
+#    Release with generated notes. The template itself also publishes its
+#    init CLI to npm; an app made from it has no cli/ folder, so that step
+#    is skipped there.
+# 📈 A public site sets `ARG NEXT_PUBLIC_ANALYTICS="1"` in its Dockerfile.
 # ▶️ Example trigger: `npm run git:tag:version -- --push` on main.
 # =============================================================================
 
@@ -26,22 +24,26 @@ on:
 permissions:
   contents: write
   packages: write
+  # 🪪 id-token: npm trusted publishing (OIDC) for the template package
+  id-token: write
 
 # 🧩 jobs: one release job
 jobs:
   release:
     runs-on: ubuntu-latest
-    # 🏷️ IMAGE: ghcr.io wants a lowercase owner
-    env:
-      IMAGE: ghcr.io/udawgorg/${{ github.event.repository.name }}:${{ github.ref_name }}
     steps:
       # ⬇️ checkout: clone at the pushed tag
       - uses: actions/checkout@v7
       # 🧰 setup: Node from .nvmrc + npm clean-install
       - uses: ./.github/actions/setup
+      # 🏷️ IMAGE: ghcr.io wants a lowercase owner/repo
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
       # ✅ check: full CI gate, including nextjs:build
       - id: check
         run: npm run check
+      # 📦 npm: only the template (it ships cli/); apps skip this
+      - if: ${{ hashFiles('cli/main.js') != '' }}
+        run: npm run npm:release
       # 🐳 build: the assets target, tagged for ghcr.io
       - run: npm run docker:assets:build -- --tag "$IMAGE"
       # 🔍 verify: /out holds index.html, 404.html, _next/, analytics/

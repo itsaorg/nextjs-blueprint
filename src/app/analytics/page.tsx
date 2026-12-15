@@ -1,9 +1,10 @@
 /** ==============================================================
  * 🌍 Admin analytics page
  * ---------------------------------------------------------------
- * Copied into com-udawg-admin only; www and dapp delete this folder.
- * Mounts globe.gl and plots the live points from
- * wss://admin.udawg.com/analytics/ws, which sits behind Zero Trust.
+ * An admin-only example; public apps delete this folder. Mounts
+ * globe.gl and plots the live points from the WebSocket at
+ * NEXT_PUBLIC_ANALYTICS_WS_URL (default ws://localhost:4003/analytics/ws).
+ * Keep it behind an access gateway in production.
  * The report tables read GET /analytics/reports.
  *
  * ---------------------------------------------------------------
@@ -30,7 +31,9 @@ export default function AnalyticsPage() {
       if (closed) return;
       const globe = new Globe(element);
       globe.globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg");
-      socket = new WebSocket("wss://admin.udawg.com/analytics/ws");
+      socket = new WebSocket(
+        process.env.NEXT_PUBLIC_ANALYTICS_WS_URL ?? "ws://localhost:4003/analytics/ws",
+      );
       socket.onmessage = (event: MessageEvent<string>) => {
         const points = JSON.parse(event.data) as { lat: number; lng: number }[];
         globe.pointsData(points);

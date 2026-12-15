@@ -1,8 +1,8 @@
 /** ==============================================================
  * ⚠️ ApiError
  * ---------------------------------------------------------------
- * Thrown by apiFetch when api.udawg.com or auth.udawg.com answers
- * with a non-2xx status. A 401 means the .udawg.com session cookie
+ * Thrown by apiFetch when the API or auth service answers
+ * with a non-2xx status. A 401 means the session cookie
  * is missing or expired, so the page sends the user to sign in.
  *
  * HOW TO RUN:
@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * ============================================================== */
 
-/** A non-2xx answer from an UpDawg service. */
+/** A non-2xx answer from an API or auth service. */
 export class ApiError extends Error {
   /**
    * @param status - HTTP status code.

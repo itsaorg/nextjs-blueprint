@@ -1,10 +1,10 @@
 /** ==============================================================
  * 💰 Amounts
  * ---------------------------------------------------------------
- * Parses and formats token and TRX amounts as bigint (D14). The API
- * and @udawgorg/contracts send amounts as decimal strings of base
- * units; a JavaScript number never holds one. TRX (sun) and UDAWG
- * base units keep separate helpers so they are never mixed.
+ * Parses and formats token and TRX amounts as bigint. APIs and
+ * contract clients send amounts as decimal strings of base units; a JavaScript number never holds one. TRX (sun) and UDAWG
+ * base units keep separate helpers so they are never mixed. UDAWG
+ * (a 6-decimal TRC-20) is the sample token; rename it for yours.
  *
  * HOW TO RUN:
  *   import { formatSun, formatUdawgBase, parseBaseUnits } from "@/lib/amount";
