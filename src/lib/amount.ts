@@ -1,14 +1,16 @@
 /** ==============================================================
  * 💰 Amounts
  * ---------------------------------------------------------------
- * Parses and formats token and TRX amounts as bigint (D14). The API
- * and @udawgorg/contracts send amounts as decimal strings of base
- * units; a JavaScript number never holds one. TRX (sun) and UDAWG
- * base units keep separate helpers so they are never mixed.
+ * Parses and formats token and TRX amounts as bigint. APIs and
+ * contract clients send amounts as decimal strings of base units; a
+ * JavaScript number never holds one. TRX (sun) and token base units
+ * keep separate helpers so they are never mixed. The sample token is
+ * a 6-decimal TRC-20; set TOKEN_DECIMALS (and rename the helper) for
+ * yours.
  *
  * HOW TO RUN:
- *   import { formatSun, formatUdawgBase, parseBaseUnits } from "@/lib/amount";
- *   formatUdawgBase(parseBaseUnits("1234567")); // "1.234567"
+ *   import { formatSun, formatTokenBase, parseBaseUnits } from "@/lib/amount";
+ *   formatTokenBase(parseBaseUnits("1234567")); // "1.234567"
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -19,8 +21,8 @@
 /** Decimals of TRX: 1 TRX = 1,000,000 sun. */
 export const TRX_DECIMALS = 6;
 
-/** Decimals of UDAWG v1 (TFLBD1LgA9aqeJqiiUnHAd9q3CUpqvop3k). */
-export const UDAWG_DECIMALS = 6;
+/** Decimals of the sample TRC-20 token. Change it to your token's decimals. */
+export const TOKEN_DECIMALS = 6;
 
 /**
  * Reads a base-unit amount sent as a decimal string (or a bigint).
@@ -75,12 +77,12 @@ export function formatSun(sun: bigint, maxFraction = TRX_DECIMALS): string {
 }
 
 /**
- * Formats a UDAWG amount held in base units.
+ * Formats a token amount held in base units.
  *
- * @param base - UDAWG base units.
+ * @param base - Token base units.
  * @param maxFraction - Most fraction digits to show.
- * @returns A display string in UDAWG.
+ * @returns A display string in token units.
  */
-export function formatUdawgBase(base: bigint, maxFraction = UDAWG_DECIMALS): string {
-  return formatBaseUnits(base, UDAWG_DECIMALS, maxFraction);
+export function formatTokenBase(base: bigint, maxFraction = TOKEN_DECIMALS): string {
+  return formatBaseUnits(base, TOKEN_DECIMALS, maxFraction);
 }

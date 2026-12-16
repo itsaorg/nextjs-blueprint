@@ -1,7 +1,7 @@
 {
-  "name": "com-udawg-tpl-nextjs",
-  "description": "UpDawg Next.js static-export template (output: export) that com-udawg-www, com-udawg-admin, and com-udawg-dapp are created from",
-  "version": "0.3.1",
+  "name": "@itsaorg/nextjs-blueprint",
+  "description": "Next.js static-export blueprint: App Router, bigint amounts, a cookie-session API client and an NGINX assets image, with the ts-blueprint toolchain and an init CLI",
+  "version": "0.4.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
@@ -11,23 +11,21 @@
     "url": "https://github.com/sponsors/astitvsingh"
   },
   "keywords": [
-    "udawg",
-    "tron",
+    "typescript",
     "nextjs",
-    "static-export",
     "react",
-    "proof-of-reserve",
+    "static-export",
+    "blueprint",
     "template"
   ],
   "license": "Apache-2.0",
-  "private": true,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/UdawgOrg/com-udawg-tpl-nextjs.git"
+    "url": "git+https://github.com/itsaorg/nextjs-blueprint.git"
   },
-  "bugs": "https://github.com/UdawgOrg/com-udawg-tpl-nextjs/issues",
-  "homepage": "https://github.com/UdawgOrg/com-udawg-tpl-nextjs#readme",
+  "bugs": "https://github.com/itsaorg/nextjs-blueprint/issues",
+  "homepage": "https://github.com/itsaorg/nextjs-blueprint#readme",
   "engines": {
     "node": ">=26.0.0 <27.0.0"
   },
@@ -126,12 +124,15 @@
     "gh:release:status": "node .devenv/tools/gh/release/status.mjs",
     "gh:run:logs": "node .devenv/tools/gh/run/logs.mjs",
     "gh:run:rerun": "node .devenv/tools/gh/run/rerun.mjs",
+    "gh:tls:check": "node .devenv/tools/gh/tls/check.mjs",
+    "gh:cli:upgrade": "node .devenv/tools/gh/cli/upgrade.mjs",
     "git:develop:publish": "node .devenv/tools/git/develop/publish.mjs",
     "git:pull": "node .devenv/tools/git/pull.mjs",
     "git:switch": "node .devenv/tools/git/switch.mjs",
     "git:sync:base": "node .devenv/tools/git/sync-base.mjs",
     "git:upstream:set": "node .devenv/tools/git/upstream/set.mjs",
     "git:tag:verify": "node .devenv/tools/git/verify-tag.mjs",
+    "git:commit": "node .devenv/tools/git/commit.mjs",
     "docker:assets:build": "node .devenv/tools/docker/assets/build.mjs",
     "docker:assets:verify": "node .devenv/tools/docker/assets/verify.mjs",
     "docker:assets:push": "node .devenv/tools/docker/assets/push.mjs"
@@ -141,9 +142,9 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@next/eslint-plugin-next": "^16.5.1",
+    "@next/eslint-plugin-next": "^16.5.2",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.0.3",
     "eslint": "^10.17.0",
@@ -152,10 +153,10 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "typedoc": "^0.28.20",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.75.0",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^5.0.3"
   },
   "overrides": {
@@ -165,18 +166,27 @@
     "*.{ts,tsx,js,mjs,cjs,json,md,yml,yaml,css}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
     "*.{ts,tsx}": "eslint --config configs/eslint.config.js --fix"
   },
-  "githubProject": {
-    "owner": "UdawgOrg",
-    "number": 1,
-    "statusField": "Status",
-    "statuses": {
-      "start": "🏗️ In Progress"
-    }
-  },
   "dependencies": {
     "globe.gl": "^2.46.2",
-    "next": "^16.5.1",
+    "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "bin": {
+    "nextjs-blueprint": "cli/main.js"
+  },
+  "files": [
+    "cli/",
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "blueprint": {
+    "private": true
   }
 }

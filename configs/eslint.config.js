@@ -51,6 +51,7 @@ export default tseslint.config(
   },
   {
     ignores: [
+      "cli/**",
       "dist/**",
       "coverage/**",
       "docs/**",

@@ -3,8 +3,8 @@
 /** ==============================================================
  * 🧬 GitHub repo bootstrap
  * ---------------------------------------------------------------
- * Creates a private repository in UdawgOrg from a GitHub template
- * (this repo by default), then applies the UpDawg settings: merge
+ * Creates a private repository in --owner from a GitHub template
+ * (this repo by default), then applies the blueprint settings: merge
  * commits only (no squash, no rebase), no wiki, and branches kept
  * after merge so the Git Flow finish scripts delete them. Pass
  * `--template` to mark the new repo itself as a GitHub template.
@@ -12,10 +12,10 @@
  * gets the settings. `--dry-run` prints the gh commands.
  *
  * HOW TO RUN:
- *   npm run gh:repo:bootstrap -- com-udawg-www
- *   npm run gh:repo:bootstrap -- com-udawg-dapp --description "dapp.udawg.com"
- *   npm run gh:repo:bootstrap -- com-udawg-tpl-x --from itsaorg/ts-blueprint --template
- *   npm run gh:repo:bootstrap -- com-udawg-admin --dry-run
+ *   npm run gh:repo:bootstrap -- my-site --owner my-org
+ *   npm run gh:repo:bootstrap -- my-app --owner my-org --description "app.example.com"
+ *   npm run gh:repo:bootstrap -- my-template --owner my-org --from itsaorg/ts-blueprint --template
+ *   npm run gh:repo:bootstrap -- my-admin --owner my-org --dry-run
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -24,7 +24,7 @@
  * ============================================================== */
 
 /**
- * npm script `gh:repo:bootstrap` — create from template + UpDawg repo settings.
+ * npm script `gh:repo:bootstrap` — create from template + blueprint repo settings.
  *
  * @module gh-repo-bootstrap
  */
@@ -56,14 +56,14 @@ function option(flag, fallback) {
 
 const valued = new Set(["--owner", "--from", "--description"]);
 const name = args.find((arg, index) => !arg.startsWith("--") && !valued.has(args[index - 1] ?? ""));
-const owner = option("--owner", "UdawgOrg");
-const from = option("--from", "UdawgOrg/com-udawg-tpl-nextjs");
+const owner = option("--owner", "");
+const from = option("--from", "itsaorg/nextjs-blueprint");
 const description = option("--description", "");
 const markTemplate = args.includes("--template");
 const dryRun = args.includes("--dry-run");
 
 if (!name || !/^[A-Za-z0-9._-]+$/.test(name) || !owner || !from) {
-  logError("Usage: npm run gh:repo:bootstrap -- <repo-name> [--owner O] [--from O/R] [--template]");
+  logError("Usage: npm run gh:repo:bootstrap -- <repo-name> --owner O [--from O/R] [--template]");
   process.exit(1);
 }
 

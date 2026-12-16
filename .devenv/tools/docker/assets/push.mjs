@@ -10,8 +10,8 @@
  * on a laptop); this script never handles a token.
  *
  * HOW TO RUN:
- *   npm run docker:assets:push -- --tag ghcr.io/udawgorg/com-udawg-www:v0.1.0
- *   npm run docker:assets:push -- --tag ghcr.io/udawgorg/com-udawg-www:v0.1.0 --latest
+ *   npm run docker:assets:push -- --tag ghcr.io/my-org/my-site:v0.1.0
+ *   npm run docker:assets:push -- --tag ghcr.io/my-org/my-site:v0.1.0 --latest
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -39,9 +39,7 @@ import { resolveImageTag } from "./lib.mjs";
 const args = forwardedArgs();
 const tag = resolveImageTag(args);
 if (!args.includes("--tag") || !tag.includes("/")) {
-  logError(
-    "Pass --tag <registry>/<owner>/<name>:<version>, e.g. ghcr.io/udawgorg/com-udawg-www:v0.1.0",
-  );
+  logError("Pass --tag <registry>/<owner>/<name>:<version>, e.g. ghcr.io/my-org/my-site:v0.1.0");
   process.exit(1);
 }
 const refs = [tag];

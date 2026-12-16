@@ -6,7 +6,7 @@
  * Builds the static export with `next build`. next.config.ts sets
  * `output: "export"`, so the result is a plain `out/` tree with
  * no server code, ready for the assets image and the read-only
- * NGINX volume on com-udawg-edge-vps-1. Part of the `check` gate.
+ * NGINX volume on the web server. Part of the `check` gate.
  *
  * HOW TO RUN:
  *   npm run nextjs:build

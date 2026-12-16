@@ -1,8 +1,9 @@
 /** ==============================================================
  * 📈 Analytics script
  * ---------------------------------------------------------------
- * Loads the cookieless tracker from com-udawg-analytics when the
- * build sets NEXT_PUBLIC_ANALYTICS=1. The value is inlined at build
+ * Loads a cookieless tracker from NEXT_PUBLIC_ANALYTICS_ORIGIN
+ * (default http://localhost:4003) when the build sets
+ * NEXT_PUBLIC_ANALYTICS=1. The value is inlined at build
  * time, so a static export either has the tag or does not.
  *
  * ---------------------------------------------------------------
@@ -12,8 +13,9 @@
  * ============================================================== */
 
 const enabled = process.env.NEXT_PUBLIC_ANALYTICS === "1";
+const origin = process.env.NEXT_PUBLIC_ANALYTICS_ORIGIN ?? "http://localhost:4003";
 
 export function AnalyticsScript() {
   if (!enabled) return null;
-  return <script src="https://udawg.com/analytics/script.js" defer />;
+  return <script src={`${origin}/analytics/script.js`} defer />;
 }

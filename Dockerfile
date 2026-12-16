@@ -3,8 +3,8 @@
 # =============================================================================
 # 📌 Purpose: build the Next.js static export, then ship only out/ in a
 #    FROM scratch image. release.yml builds `--target assets` (kind: assets),
-#    and `npm run deploy:static` in com-udawg-infra copies /out into the
-#    app's read-only NGINX volume on com-udawg-edge-vps-1.
+#    and a deploy step copies /out into the app's read-only NGINX
+#    volume on the web server.
 # Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 # SPDX-License-Identifier: Apache-2.0
 # =============================================================================
@@ -17,7 +17,7 @@ COPY package.json package-lock.json ./
 RUN npm clean-install --ignore-scripts
 COPY . .
 # 📈 NEXT_PUBLIC_ANALYTICS: www and dapp set 1 (here or with --build-arg);
-#    admin leaves it empty, so the tracker tag is never built in (D19).
+#    admin leaves it empty, so the tracker tag is never built in.
 ARG NEXT_PUBLIC_ANALYTICS=""
 ENV NEXT_PUBLIC_ANALYTICS=$NEXT_PUBLIC_ANALYTICS
 RUN npm run build

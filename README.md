@@ -3,18 +3,19 @@
  SPDX-License-Identifier: Apache-2.0
 -->
 
-# 🖼️ UpDawg Next.js Template (`com-udawg-tpl-nextjs`)
+# 🖼️ Next.js Static Site Blueprint (`@itsaorg/nextjs-blueprint`)
 
-This is the GitHub template I use to create the three static UpDawg front ends: `com-udawg-www` (`udawg.com`), `com-udawg-admin` (`admin.udawg.com`), and `com-udawg-dapp` (`dapp.udawg.com`). It is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) and keeps its `.devenv`, Husky, Changesets, Git Flow scripts, and `npm run check`.
+A GitHub template and an `npx` init CLI for a static Next.js front end. It is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) and keeps its `.devenv`, Husky, Changesets, Git Flow scripts, and `npm run check`.
 
-Each app is a Next.js 16 static export (`output: "export"`, decision D12). `next build` writes a plain `out/` folder with no server code and no API routes. A `v*` tag ships that folder as an assets-only image (`FROM scratch` with `/out`), and NGINX serves it from a read-only volume on `com-udawg-edge-vps-1`. The design lives in `com-udawg-infra` (`manuals/TEMPLATES.md` §7, `manuals/PLAN.md` §4.3).
+Each app is a Next.js 16 static export (`output: "export"`). `next build` writes a plain `out/` folder with no server code and no API routes. A `v*` tag ships that folder as an assets-only image (`FROM scratch` with `/out`), which a web server such as NGINX serves from a read-only volume.
 
 ---
 
 ## 📑 Table of Contents
 
-- [🖼️ UpDawg Next.js Template (`com-udawg-tpl-nextjs`)](#️-updawg-nextjs-template-com-udawg-tpl-nextjs)
+- [🖼️ Next.js Static Site Blueprint (`@itsaorg/nextjs-blueprint`)](#️-nextjs-static-site-blueprint-itsaorgnextjs-blueprint)
   - [📑 Table of Contents](#-table-of-contents)
+  - [⚡ 0. Quick Start With the Init CLI](#-0-quick-start-with-the-init-cli)
   - [🗺️ 1. Where the Template Sits](#️-1-where-the-template-sits)
   - [🚀 2. Creating an App](#-2-creating-an-app)
   - [🔒 3. Session Cookie and API Calls](#-3-session-cookie-and-api-calls)
@@ -28,24 +29,43 @@ Each app is a Next.js 16 static export (`output: "export"`, decision D12). `next
 
 ---
 
-## 🗺️ 1. Where the Template Sits
+## ⚡ 0. Quick Start With the Init CLI
 
-The template produces static files only. Everything dynamic comes from the browser talking to `auth.udawg.com`, `api.udawg.com`, TronLink, and the analytics endpoint on `udawg.com`.
+```bash
+npx @itsaorg/nextjs-blueprint my-site
+```
+
+The CLI asks for the name, description, author and GitHub repository, then downloads this template at the tag that matches the CLI's version. It copies the files, sets the identity in `package.json`, `NOTICE` and `CITATION.cff`, starts a git repository on `develop`, and runs `npm run setup`. An app made from it is private: its `package.json` gets `"private": true`, and its release is an assets image, not an npm package.
+
+Running it again in the same folder is safe. Files that already match are left alone, files you changed are kept, and `--force` overwrites them. `--yes` takes the defaults, `--dry-run` writes nothing, and `--no-git` or `--no-install` skip those steps.
 
 ```mermaid
 flowchart LR
-    subgraph Repo["📦 com-udawg-tpl-nextjs"]
+    A["🧑 npx @itsaorg/nextjs-blueprint my-site"] --> B["❓ name · description · author · repo"]
+    B --> C["⬇️ clone v&lt;version&gt;"] --> D["📄 copy files · set identity"]
+    D --> E["🌿 git init · develop"] --> F["🧰 npm run setup"] --> G["✅ npm run check"]
+```
+
+The CLI in `cli/` is compiled from `ts-blueprint`'s `src/cli` with `npm run cli:export` there. It is not edited in this repository.
+
+## 🗺️ 1. Where the Template Sits
+
+The template produces static files only. Everything dynamic comes from the browser talking to your auth service, your API, a wallet such as TronLink, and an optional analytics endpoint.
+
+```mermaid
+flowchart LR
+    subgraph Repo["📦 nextjs-blueprint"]
         Src["src/app + src/lib"] --> Build["npm run nextjs:build"]
         Build --> Out["out/ (HTML, JS, CSS)"]
     end
     Out --> Image["🐳 assets image<br/>FROM scratch /out"]
-    Image --> GHCR["ghcr.io/udawgorg"]
-    GHCR --> Edge["🌐 com-udawg-edge-vps-1<br/>NGINX read-only volume"]
+    Image --> GHCR["ghcr.io/&lt;owner&gt;"]
+    GHCR --> Edge["🌐 web server<br/>NGINX read-only volume"]
     Edge --> Browser["🧑 Browser"]
-    Browser -->|"cookie, credentials: include"| Auth["🔐 auth.udawg.com"]
-    Browser -->|"cookie, credentials: include"| API["⚙️ api.udawg.com"]
+    Browser -->|"cookie, credentials: include"| Auth["🔐 auth service"]
+    Browser -->|"cookie, credentials: include"| API["⚙️ API service"]
     Browser -->|"sign unsigned tx"| TronLink["👛 TronLink"]
-    Browser -->|"cookieless hit (www, dapp)"| Analytics["📈 udawg.com/analytics"]
+    Browser -->|"cookieless hit (public sites)"| Analytics["📈 /analytics"]
 
     classDef repo fill:#1e3a8a,stroke:#93c5fd,color:#ffffff
     classDef ship fill:#7c2d12,stroke:#fdba74,color:#ffffff
@@ -61,51 +81,47 @@ flowchart LR
 
 ## 🚀 2. Creating an App
 
-Each app is a copy of this template that keeps or removes a few parts. `admin` keeps the analytics globe and builds without the tracker. `www` and `dapp` remove the globe and build with the tracker.
+The init CLI (§0) is the quickest way. Each app is a copy of this template that keeps or removes a few parts: an admin app keeps the analytics globe and builds without the tracker, and a public site removes the globe and builds with the tracker.
 
 ```mermaid
 flowchart TD
-    T["🖼️ com-udawg-tpl-nextjs"] -->|"npm run gh:repo:bootstrap -- com-udawg-www"| W["🏠 com-udawg-www<br/>udawg.com"]
-    T -->|"npm run gh:repo:bootstrap -- com-udawg-admin"| A["🛠️ com-udawg-admin<br/>admin.udawg.com"]
-    T -->|"npm run gh:repo:bootstrap -- com-udawg-dapp"| D["💱 com-udawg-dapp<br/>dapp.udawg.com"]
+    T["🖼️ nextjs-blueprint"] -->|"npx @itsaorg/nextjs-blueprint my-site"| W["🏠 public site"]
+    T -->|"npx @itsaorg/nextjs-blueprint my-admin"| A["🛠️ admin app"]
     W --> W1["delete src/app/analytics/<br/>NEXT_PUBLIC_ANALYTICS=1"]
-    A --> A1["keep src/app/analytics/ (globe.gl)<br/>tracker unset (D19)"]
-    D --> D1["delete src/app/analytics/<br/>NEXT_PUBLIC_ANALYTICS=1"]
+    A --> A1["keep src/app/analytics/ (globe.gl)<br/>tracker unset"]
 
     classDef tpl fill:#1e3a8a,stroke:#93c5fd,color:#ffffff
     classDef www fill:#065f46,stroke:#6ee7b7,color:#ffffff
     classDef admin fill:#9a3412,stroke:#fdba74,color:#ffffff
-    classDef dapp fill:#6b21a8,stroke:#d8b4fe,color:#ffffff
     class T tpl
     class W,W1 www
     class A,A1 admin
-    class D,D1 dapp
 ```
 
-1. From this clone I run `npm run gh:repo:bootstrap -- <name>`. It creates the private repo in `UdawgOrg` from this template and allows merge commits only. `--dry-run` prints the `gh` commands first.
-2. I clone the new repo into `com.udawg/` beside the others, run `npm run setup`, then `npm run git:develop:publish` once so `origin/develop` exists for `gf:feature:start`.
-3. I set the name, description, and URLs in `package.json`, `NOTICE`, and `.github/CITATION.cff`, and append the app's own `## 🎯 This Repository` section to `.claude/CLAUDE.md`.
-4. `www` and `dapp` delete `src/app/analytics/`, drop `"analytics"` from `REQUIRED_OUT_PATHS` in `.devenv/tools/docker/assets/lib.mjs`, and build their release image with `docker:assets:build -- --analytics`. `admin` keeps all three as they are.
-5. I run `npm run gh:pr:dependabot -- list` and merge what Dependabot opened. A template released after `npm run npm:deps:update` leaves little or nothing there.
+1. Run the CLI, or `npm run gh:repo:bootstrap -- <name> --owner <org>` from a clone of this template. Bootstrap creates the private repository from this template and allows merge commits only. `--dry-run` prints the commands first.
+2. Clone the new repository, run `npm run setup`, then `npm run git:develop:publish` once so `origin/develop` exists for `gf:feature:start`.
+3. Without the CLI, set the name, description, and URLs in `package.json`, `NOTICE`, and `.github/CITATION.cff`, set `"private": true`, and remove `bin`, `publishConfig`, `blueprint` and `cli/`.
+4. A public site deletes `src/app/analytics/`, drops `"analytics"` from `REQUIRED_OUT_PATHS` in `.devenv/tools/docker/assets/lib.mjs`, and builds its release image with `docker:assets:build -- --analytics`. An admin app keeps all three.
+5. Run `npm run gh:pr:dependabot -- list` and merge what Dependabot opened.
 
 ## 🔒 3. Session Cookie and API Calls
 
-`com-udawg-auth` sets the session cookie on `.udawg.com` after the TronLink signature check. The cookie is `HttpOnly; Secure; SameSite=Lax`, so the app never sees or stores a token. Every call goes through `apiFetch` in `src/lib/api.ts`, which always sends `credentials: "include"`, even when the caller passes something else. A non-2xx answer throws `ApiError`, and a `401` means the user signs in again.
+Your auth service sets the session cookie on the parent domain after it checks a wallet signature. The cookie is `HttpOnly; Secure; SameSite=Lax`, so the app never sees or stores a token. Every call goes through `apiFetch` in `src/lib/api.ts`, which always sends `credentials: "include"`, even when the caller passes something else. A non-2xx answer throws `ApiError`, and a `401` means the user signs in again.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant App as 🖼️ Static app (*.udawg.com)
-    participant TL as 👛 TronLink
-    participant Auth as 🔐 auth.udawg.com
-    participant API as ⚙️ api.udawg.com
+    participant App as 🖼️ Static app
+    participant TL as 👛 Wallet (TronLink)
+    participant Auth as 🔐 Auth service
+    participant API as ⚙️ API service
 
     App->>Auth: apiFetch("/v1/auth/tron/nonce", ..., AUTH_URL)
     Auth-->>App: Message to sign
     App->>TL: Ask the user to sign
     TL-->>App: Signature
     App->>Auth: apiFetch("/v1/auth/tron/verify", ..., AUTH_URL)
-    Auth-->>App: Set-Cookie udawg_session (Domain=.udawg.com, HttpOnly, Secure)
+    Auth-->>App: Set-Cookie session (parent domain, HttpOnly, Secure)
     Note over App: No token in JS or localStorage
     App->>API: apiFetch("/v1/me") with the cookie
     alt Session valid
@@ -115,20 +131,20 @@ sequenceDiagram
     end
 ```
 
-`NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_AUTH_URL` change the default `https://api.udawg.com` and `https://auth.udawg.com` at build time. Wallet actions (buy, sell, stake, rent) are unsigned transactions from `@udawgorg/contracts`, signed in TronLink. The app holds no key and signs nothing.
+`NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_AUTH_URL` change the defaults `http://localhost:4001` and `http://localhost:4000` at build time. Wallet actions are unsigned transactions that the wallet signs. The app holds no key and signs nothing.
 
 ## 💰 4. Amounts as `bigint`
 
-UDAWG v1 balances reach about 2.4 × 10²⁶ base units, far past `Number.MAX_SAFE_INTEGER` (decision D14). Amounts arrive as decimal strings and never pass through a JavaScript `number`. TRX (sun) and UDAWG base units have separate formatters, so they are never mixed.
+Token balances in base units easily pass `Number.MAX_SAFE_INTEGER`. A 6-decimal token with a large supply can reach about 2.4 × 10²⁶ base units. Amounts arrive as decimal strings and never pass through a JavaScript `number`. TRX (sun) and token base units have separate formatters, so they are never mixed.
 
 ```mermaid
 flowchart LR
     JSON["📨 API / contracts<br/>&quot;240000000000000000000000000&quot;"] --> Parse["parseBaseUnits()<br/>whole digits only"]
     Parse --> Big["🔢 bigint"]
     Big --> Sun["formatSun()<br/>TRX, 6 decimals"]
-    Big --> Udawg["formatUdawgBase()<br/>UDAWG, 6 decimals"]
+    Big --> Token["formatTokenBase()<br/>sample token, 6 decimals"]
     Sun --> UI1["123.456789"]
-    Udawg --> UI2["240,000,000,000,000,000,000"]
+    Token --> UI2["240,000,000,000,000,000,000"]
     Parse -.->|"1.5, 1e6, 0x10, empty"| Err["❌ RangeError"]
 
     classDef io fill:#334155,stroke:#cbd5e1,color:#ffffff
@@ -136,7 +152,7 @@ flowchart LR
     classDef big fill:#a16207,stroke:#fde047,color:#ffffff
     classDef bad fill:#b91c1c,stroke:#fca5a5,color:#ffffff
     class JSON,UI1,UI2 io
-    class Parse,Sun,Udawg fn
+    class Parse,Sun,Token fn
     class Big big
     class Err bad
 ```
@@ -145,26 +161,25 @@ flowchart LR
 
 ## 📈 5. Analytics
 
-`src/app/analytics-script.tsx` adds `<script src="https://udawg.com/analytics/script.js" defer>` only when the build sets `NEXT_PUBLIC_ANALYTICS=1`. The value is inlined at build time, so each export either has the tag or does not. The tracker sets no cookie, and `com-udawg-analytics` keeps the city-level location and drops the address (D19).
+`src/app/analytics-script.tsx` adds `<script src="<NEXT_PUBLIC_ANALYTICS_ORIGIN>/analytics/script.js" defer>` only when the build sets `NEXT_PUBLIC_ANALYTICS=1`. The origin defaults to `http://localhost:4003`. The value is inlined at build time, so each export either has the tag or does not. Use a tracker that sets no cookie and stores no client address.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant B as 🧑 Browser on www or dapp
-    participant N as 🌐 udawg.com (NGINX)
-    participant S as 📈 com-udawg-analytics
-    participant Adm as 🛠️ admin.udawg.com/analytics/
+    participant B as 🧑 Browser on a public site
+    participant N as 🌐 Web server (NGINX)
+    participant S as 📈 Analytics service
+    participant Adm as 🛠️ Admin app /analytics/
 
     B->>N: GET /analytics/script.js
     N->>S: proxy
-    B->>N: POST /analytics/collect (first hit, no cookie)
-    N->>S: proxy → GeoLite2 city lookup, address dropped
-    B-->>S: wss://udawg.com/analytics/ws (open tab)
-    S-->>Adm: wss://admin.udawg.com/analytics/ws (Zero Trust)
+    B->>N: POST /analytics/collect (no cookie)
+    N->>S: proxy → city lookup, address dropped
+    S-->>Adm: NEXT_PUBLIC_ANALYTICS_WS_URL (behind an access gateway)
     Note over Adm: globe.gl plots { lat, lng } points
 ```
 
-The admin page loads `globe.gl` with a dynamic import after mount, because three.js needs the browser and cannot run while the static pages are generated.
+The admin page loads `globe.gl` with a dynamic import after mount, because three.js needs the browser and cannot run while the static pages are generated. It reads live points from `NEXT_PUBLIC_ANALYTICS_WS_URL` (default `ws://localhost:4003/analytics/ws`).
 
 ## 🧭 6. Scripts
 
@@ -220,9 +235,9 @@ flowchart LR
 | `npm run docker:assets:build`              | Builds the `assets` image as `<package name>:local` (`-- --analytics`, `-- --tag <ref>`).            |
 | `npm run docker:assets:verify`             | Copies `/out` out of the image and checks `index.html`, `404.html`, `_next/`, `analytics/`.          |
 | `npm run docker:assets:push -- --tag <r>`  | Pushes the image to its registry, and `:latest` with `--latest`. Log in first.                       |
-| `npm run gh:repo:bootstrap -- <name>`      | Creates `UdawgOrg/<name>` from this template with merge commits only (`--template` marks it one).    |
+| `npm run gh:repo:bootstrap -- <name>`      | Creates `<owner>/<name>` (`--owner`) from this template, merge commits only (`--template`).          |
 | `npm run git:develop:publish`              | First push of `develop` to `origin` on a new repo. Skips when it already exists.                     |
-| `npm run gh:project:status -- <n> <col>`   | Moves issue `<n>` to a column on the UpDawg Platform board. `gf:*:start` does this by itself.        |
+| `npm run gh:project:status -- <n> <col>`   | Moves issue `<n>` to a column on the `githubProject` board. `gf:*:start` does this by itself.        |
 | `npm run gh:pr:checks -- <n> --watch`      | Waits for a pull request's checks and fails if one fails.                                            |
 | `npm run gh:pr:edit` / `gh:comment:create` | Edits a pull request (title, body, assignee) or posts a comment.                                     |
 | `npm run gh:run:watch -- <workflow> <ref>` | Waits for the newest run of a workflow on a branch or tag and fails if it fails.                     |
@@ -281,12 +296,12 @@ flowchart TD
     CI --> Setup1["setup: Node 26 + npm clean-install"] --> Check1["npm run check"]
     Tag["🏷️ v* tag<br/>npm run git:tag:version -- --push"] --> REL["release.yml"]
     REL --> Setup2["setup: Node 26 + npm clean-install"] --> Check2["npm run check"]
-    Check2 --> DB["npm run docker:assets:build<br/>--tag ghcr.io/udawgorg/&lt;repo&gt;:&lt;tag&gt;"]
+    Check2 --> NPM["npm run npm:release<br/>(template only)"] --> DB["npm run docker:assets:build<br/>--tag ghcr.io/&lt;owner&gt;/&lt;repo&gt;:&lt;tag&gt;"]
     DB --> DV["npm run docker:assets:verify"]
     DV --> Login["docker/login-action<br/>ghcr.io + GITHUB_TOKEN"]
     Login --> DP["npm run docker:assets:push --latest"]
     DP --> GR["📢 GitHub Release<br/>generated notes"]
-    DP -.->|"later, INFRA-05"| Deploy["npm run deploy:static<br/>on the Swarm manager"]
+    DP -.->|"separate step"| Deploy["copy /out to the<br/>web server volume"]
 
     classDef trig fill:#334155,stroke:#cbd5e1,color:#ffffff
     classDef ci fill:#15803d,stroke:#86efac,color:#ffffff
@@ -295,12 +310,12 @@ flowchart TD
     classDef later fill:#6b7280,stroke:#d1d5db,color:#ffffff,stroke-dasharray: 5 5
     class PR,Tag trig
     class CI,Setup1,Check1 ci
-    class REL,Setup2,Check2,GR rel
+    class REL,Setup2,Check2,GR,NPM rel
     class DB,DV,Login,DP img
     class Deploy later
 ```
 
-The release runs inside this repo for now, with the same steps and permissions (`contents: write`, `packages: write`) as `com-udawg-tpl-fastify`. It needs no stored secret: `GITHUB_TOKEN` logs in to `ghcr.io` and creates the Release. When `com-udawg-infra` ships `reusable-release.yml` (INFRA-05), `release.yml` moves to it with `kind: assets`, as `manuals/TEMPLATES.md` §2 describes. That workflow also deploys over Tailscale with `npm run deploy:static`, which needs the `TAILSCALE_AUTHKEY` secret.
+The release needs no stored secret for the image: `GITHUB_TOKEN` logs in to `ghcr.io` and creates the Release. This template repository also publishes `@itsaorg/nextjs-blueprint` (the init CLI) to npm in the same run, through npm trusted publishing (`id-token: write`, `npm run npm:trust`). That step runs only when `cli/main.js` exists, so an app made from the template skips it.
 
 ## 🐳 9. The Assets Image
 
@@ -316,7 +331,7 @@ flowchart LR
         O["/out<br/>index.html, 404.html,<br/>_next/, analytics/"]
     end
     NB -->|"COPY --from=build /app/out /out"| O
-    O --> Vol["🌐 read-only NGINX volume<br/>com-udawg-edge-vps-1"]
+    O --> Vol["🌐 read-only NGINX volume<br/>on the web server"]
 
     classDef build fill:#0f766e,stroke:#5eead4,color:#ffffff
     classDef assets fill:#b45309,stroke:#fcd34d,color:#ffffff
@@ -332,7 +347,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Root["📁 com-udawg-tpl-nextjs"] --> App["src/app"]
+    Root["📁 nextjs-blueprint"] --> App["src/app"]
     Root --> Lib["src/lib"]
     Root --> Tests["tests/unit"]
     Root --> Dev[".devenv"]
@@ -358,6 +373,7 @@ flowchart TD
 ```
 
 ```text
+cli/                          # the init CLI, exported from ts-blueprint (do not edit)
 src/
 ├── app/
 │   ├── layout.tsx            # root shell, imports globals.css, mounts AnalyticsScript
@@ -366,9 +382,9 @@ src/
 │   ├── globals.css           # system fonts, light and dark
 │   ├── icon.svg              # app icon (favicon), replaced per app
 │   ├── analytics-script.tsx  # cookieless tracker, NEXT_PUBLIC_ANALYTICS=1 only
-│   └── analytics/page.tsx    # admin only: globe.gl + wss://admin.udawg.com/analytics/ws
+│   └── analytics/page.tsx    # admin only: globe.gl + NEXT_PUBLIC_ANALYTICS_WS_URL
 └── lib/
-    ├── amount.ts             # bigint parse and format for sun and UDAWG base units
+    ├── amount.ts             # bigint parse and format for sun and token base units
     ├── api.ts                # apiFetch with credentials: "include"
     └── api-error.ts          # ApiError for non-2xx answers
 public/                       # static files served from the site root

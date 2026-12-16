@@ -12,7 +12,7 @@
  *
  * HOW TO RUN:
  *   npm run docker:assets:build
- *   npm run docker:assets:build -- --tag com-udawg-www:local --analytics
+ *   npm run docker:assets:build -- --tag my-site:local --analytics
  *   node .devenv/tools/docker/assets/build.mjs
  *
  * ---------------------------------------------------------------
