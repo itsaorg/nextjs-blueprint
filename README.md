@@ -10,7 +10,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-26-brightgreen.svg)](https://nodejs.org/)
 
-Start a Next.js 16 front end with one command. The app is a static export: `next build` writes a plain `out/` folder with no server code, which any web server or CDN can serve. It comes with a cookie-based API helper, `bigint` amount formatting, an optional cookieless analytics tag, an assets-only Docker image, and the full [`@itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) toolchain: strict TypeScript, ESLint, Prettier, Vitest, Husky, Changesets, Git Flow scripts and CI.
+Start a Next.js 16 front end with one command, as a **static export** (a plain `out/` folder that any web server or CDN can serve) or as a **Next.js server** (server rendering, route handlers and middleware in a small Node image). It comes with a cookie-based API helper, `bigint` amount formatting, an optional cookieless analytics tag, a release image for either mode, and the full [`@itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) toolchain: strict TypeScript, ESLint, Prettier, Vitest, Husky, Changesets, Git Flow scripts and CI.
 
 ---
 
@@ -27,7 +27,7 @@ Start a Next.js 16 front end with one command. The app is a static export: `next
   - [📈 7. Analytics (Optional)](#-7-analytics-optional)
   - [⚙️ 8. Build-Time Settings](#️-8-build-time-settings)
   - [⌨️ 9. Everyday Commands](#️-9-everyday-commands)
-  - [🐳 10. The Assets Image](#-10-the-assets-image)
+  - [🐳 10. The Release Image](#-10-the-release-image)
   - [🚢 11. Releasing Your App](#-11-releasing-your-app)
   - [🏗️ 12. Or Use It as a GitHub Template](#️-12-or-use-it-as-a-github-template)
   - [📁 13. Layout](#-13-layout)
@@ -41,7 +41,7 @@ Start a Next.js 16 front end with one command. The app is a static export: `next
 
 - Node.js 26 and npm
 - Git
-- Docker, only for the assets image
+- Docker, only for the release image
 - Git Flow AVH, if you want the branch scripts (`npm run gf:*`)
 
 On Windows, use Git Bash.
@@ -54,53 +54,68 @@ cd my-site
 npm run dev
 ```
 
-The CLI asks for the package name, description, author and GitHub repository (press Enter for each default), copies this blueprint at the tag that matches the CLI's version, gives the new project its identity, starts a git repository with `main` and `develop`, and runs `npm run setup`. `npm run dev` then serves the app with hot reload on <http://localhost:3000>.
+The CLI asks for the package name, description, author, GitHub repository and the mode (press Enter for each default), copies this blueprint at the tag that matches the CLI's version, gives the new project its identity, starts a git repository with `main` and `develop`, and runs `npm run setup`. `npm run dev` then serves the app with hot reload on <http://localhost:3000>.
 
 ```mermaid
 flowchart LR
-    A["🧑 npx @itsaorg/nextjs-blueprint init my-site"] --> B["❓ name · description · author · repo"]
+    A["🧑 npx @itsaorg/nextjs-blueprint init my-site"] --> B["❓ name · description · author · repo · mode"]
     B --> C["📄 copy files · set identity"] --> D["🌿 git: main + develop"] --> E["🧰 npm run setup"] --> F["▶️ npm run dev"]
 ```
+
+### Static export or server
+
+| Mode               | Pick it when                                                                       | `npm run build` writes | Release image                                            |
+| :----------------- | :--------------------------------------------------------------------------------- | :--------------------- | :------------------------------------------------------- |
+| `static` (default) | Every page can be built ahead of time, and data comes from your API in the browser | `out/`                 | `FROM scratch` with `/out`, for NGINX or a CDN           |
+| `server`           | You need rendering per request, route handlers or middleware                       | `.next/standalone/`    | `node:26-alpine` running the Next.js server on port 3000 |
+
+```bash
+npx @itsaorg/nextjs-blueprint init my-app --mode server
+```
+
+The mode lives in `configs/nextjs-mode.json`, and `next.config.ts`, `npm run build`, `npm run start` and the image scripts all read it. To switch an existing app, change that file.
 
 To see the production build:
 
 ```bash
-npm run build     # writes out/
-npm run start     # serves out/ on http://localhost:3000
+npm run build     # static: writes out/ · server: writes .next/standalone/
+npm run start     # serves it on http://localhost:3000
 ```
 
-Your app is private: its `package.json` gets `"private": true`, and it is released as an assets image, not an npm package.
+Your app is private: its `package.json` gets `"private": true`, and it is released as a container image, not an npm package.
 
 ## 🧰 3. Init CLI Options
 
-| Option                          | What it does                                        |
-| :------------------------------ | :-------------------------------------------------- |
-| `-y`, `--yes`                   | Takes every default and asks nothing.               |
-| `--name`, `--description`       | Sets the package name and description.              |
-| `--author`, `--repo <o/r>`      | Sets the author and the GitHub repository.          |
-| `--dry-run`                     | Shows what it would do and writes nothing.          |
-| `--force`                       | Replaces files that differ from the blueprint.      |
-| `--no-git`, `--no-install`      | Skips the git repository or `npm run setup`.        |
-| `--ref <tag>`, `--source <dir>` | Uses another tag, or a local copy of the blueprint. |
-| `-h`, `--help`                  | Lists every option.                                 |
+| Option                          | What it does                                                  |
+| :------------------------------ | :------------------------------------------------------------ |
+| `-y`, `--yes`                   | Takes every default and asks nothing.                         |
+| `--name`, `--description`       | Sets the package name and description.                        |
+| `--author`, `--repo <o/r>`      | Sets the author and the GitHub repository.                    |
+| `--dry-run`                     | Shows what it would do and writes nothing.                    |
+| `--force`                       | Replaces files that differ from the blueprint.                |
+| `--no-git`, `--no-install`      | Skips the git repository or `npm run setup`.                  |
+| `--mode <static\|server>`       | Picks a static export or a Next.js server (default `static`). |
+| `--ref <tag>`, `--source <dir>` | Uses another tag, or a local copy of the blueprint.           |
+| `-h`, `--help`                  | Lists every option.                                           |
 
 Running it again in the same folder is safe: files that already match are skipped, and files you changed are kept unless you pass `--force`.
 
 ## 🧱 4. What Your App Has
 
-| File                           | What it does                                                       |
-| :----------------------------- | :----------------------------------------------------------------- |
-| `src/app/page.tsx`             | The home page. Start here.                                         |
-| `src/app/layout.tsx`           | The root layout and global styles (system fonts, light and dark).  |
-| `src/app/not-found.tsx`        | The 404 page, exported as `out/404.html`.                          |
-| `src/app/icon.svg`             | The favicon. Replace it with yours.                                |
-| `src/lib/api.ts`               | `apiFetch`, the helper for calls to your API.                      |
-| `src/lib/amount.ts`            | `bigint` formatting for token and TRX amounts.                     |
-| `src/app/analytics-script.tsx` | The optional analytics tag.                                        |
-| `src/app/analytics/page.tsx`   | An optional live globe of visitors (`globe.gl`), for an admin app. |
-| `next.config.ts`               | `output: "export"`, unoptimized images and trailing slashes.       |
+| File                           | What it does                                                           |
+| :----------------------------- | :--------------------------------------------------------------------- |
+| `src/app/page.tsx`             | The home page. Start here.                                             |
+| `src/app/layout.tsx`           | The root layout and global styles (system fonts, light and dark).      |
+| `src/app/not-found.tsx`        | The 404 page, exported as `out/404.html`.                              |
+| `src/app/icon.svg`             | The favicon. Replace it with yours.                                    |
+| `src/lib/api.ts`               | `apiFetch`, the helper for calls to your API.                          |
+| `src/lib/amount.ts`            | `bigint` formatting for token and TRX amounts.                         |
+| `src/app/analytics-script.tsx` | The optional analytics tag.                                            |
+| `src/app/analytics/page.tsx`   | An optional live globe of visitors (`globe.gl`), for an admin app.     |
+| `next.config.ts`               | `output: "export"` or `"standalone"`, from `configs/nextjs-mode.json`. |
+| `configs/nextjs-mode.json`     | The mode: `static` or `server`.                                        |
 
-Because the app is a static export, it has no API routes and no server-side rendering at request time. Dynamic data comes from the browser calling your own API.
+In static mode the app has no route handlers and no rendering at request time, so dynamic data comes from the browser calling your own API. In server mode you can add route handlers under `src/app/` and render per request.
 
 ## 🔒 5. Calling Your API
 
@@ -148,23 +163,29 @@ These are read when `next build` runs and are written into the static files.
 | Command                         | What it does                                                               |
 | :------------------------------ | :------------------------------------------------------------------------- |
 | `npm run dev`                   | The dev server with hot reload on port 3000 (`-- --port 3001` to move it). |
-| `npm run build`                 | The static export into `out/`.                                             |
-| `npm run start`                 | Serves `out/` on port 3000, the way a web server would.                    |
+| `npm run build`                 | Builds the app: `out/` (static) or `.next/standalone/` (server).           |
+| `npm run start`                 | Serves the build on port 3000.                                             |
 | `npm run check`                 | The full gate CI runs: typecheck, format, lint, layout, tests, build.      |
 | `npm run vitest:run`            | Runs the tests.                                                            |
 | `npm run npm:deps:add -- <pkg>` | Adds a dependency (`-- --save-dev <pkg>` for a dev one).                   |
-| `npm run docker:assets:build`   | Builds the assets image (`-- --analytics` adds the tag).                   |
-| `npm run docker:assets:verify`  | Checks the image holds `index.html`, `404.html` and `_next/`.              |
+| `npm run nextjs:mode`           | Prints the mode.                                                           |
+| `npm run docker:app:build`      | Builds the release image for the mode (`-- --analytics` adds the tag).     |
+| `npm run docker:app:verify`     | Checks the image: the files under `/out`, or the server answering `GET /`. |
 
 Every tool runs through `npm run`. Your project's `.github/CONTRIBUTING.md` lists every script and the branch and release flow.
 
-## 🐳 10. The Assets Image
+## 🐳 10. The Release Image
 
-The `Dockerfile` builds the export in a Node stage, then copies only `/out` into a `FROM scratch` image: no shell, no Node and nothing to run. Mount it into a web server such as NGINX as a read-only volume, or copy `out/` straight to a CDN.
+The `Dockerfile` builds the app in a Node stage, then ships one of two targets:
+
+- **`assets`** (static): only `/out` in a `FROM scratch` image, with no shell, no Node and nothing to run. Mount it into a web server such as NGINX as a read-only volume, or copy `out/` straight to a CDN.
+- **`server`** (server): the standalone Next.js server on `node:26-alpine`, run as the `node` user on port 3000 with a health check.
+
+`npm run docker:app:build` picks the target for your mode.
 
 ## 🚢 11. Releasing Your App
 
-A `v*` tag on `main` runs `.github/workflows/release.yml`. It runs `npm run check`, pushes the assets image to `ghcr.io/<owner>/<repo>:<tag>` and `:latest`, and creates the GitHub Release.
+A `v*` tag on `main` runs `.github/workflows/release.yml`. It runs `npm run check`, pushes the release image for your mode to `ghcr.io/<owner>/<repo>:<tag>` and `:latest`, and creates the GitHub Release.
 
 ```bash
 npm run gf:release:start -- 1.0.0
@@ -194,7 +215,8 @@ src/
 public/                       # static files served from the site root
 tests/unit/                   # Vitest tests for src/lib
 .devenv/                      # the scripts behind every npm run command
-next.config.ts                # output: "export"
+configs/nextjs-mode.json      # the mode: static or server
+next.config.ts                # output: "export" or "standalone"
 Dockerfile                    # build stage, then FROM scratch with /out
 .github/workflows/            # ci.yml and release.yml
 ```

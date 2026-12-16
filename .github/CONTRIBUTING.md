@@ -297,6 +297,7 @@ npm run vitest:coverage
 - The release workflow publishes `@itsaorg/nextjs-blueprint` (the init CLI) to npm with provenance on a `v*` tag. That step runs only when `cli/main.js` exists, so a project made from the blueprint skips it.
 - A project made from the blueprint gets `"private": true` and loses `bin`, `publishConfig`, `blueprint` and `cli/`, so the consumer test accepts either shape.
 - `npm run gh:repo:bootstrap -- <name> --owner <org>` creates a repository from the blueprint with merge commits only, and `npm run git:develop:publish` pushes its first `develop`. Run `npm run npm:deps:update` before every blueprint release.
+- The mode option is declared in `package.json` under `blueprint.options`, and its server overlay is `.blueprint/mode/server/configs/nextjs-mode.json`. CI runs `npm run check` in static mode, then builds the server mode and its image with `NEXTJS_MODE=server`. The `docker:assets:*` scripts stay for the static target; `docker:app:*` picks the target by mode.
 - Work lands on `develop` through feature pull requests with merge commits and reaches `main` through a release branch. `main` always holds the latest release, which is what **Use this template** copies.
 
 ## 📘 How-to FAQ
