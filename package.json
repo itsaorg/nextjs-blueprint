@@ -1,7 +1,7 @@
 {
   "name": "@itsaorg/nextjs-blueprint",
   "description": "Next.js blueprint with a static export or a standalone server: App Router, bigint amounts, a cookie-session API client and a release image, with the ts-blueprint toolchain and an init CLI",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
