@@ -1,7 +1,7 @@
 {
   "name": "@itsaorg/nextjs-blueprint",
-  "description": "Next.js static-export blueprint: App Router, bigint amounts, a cookie-session API client and an NGINX assets image, with the ts-blueprint toolchain and an init CLI",
-  "version": "0.4.0",
+  "description": "Next.js blueprint with a static export or a standalone server: App Router, bigint amounts, a cookie-session API client and a release image, with the ts-blueprint toolchain and an init CLI",
+  "version": "0.5.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
@@ -105,6 +105,7 @@
     "nextjs:start": "node .devenv/deps/nextjs/start.mjs",
     "nextjs:typegen": "node .devenv/deps/nextjs/typegen.mjs",
     "nextjs:info": "node .devenv/deps/nextjs/info.mjs",
+    "nextjs:mode": "node .devenv/tools/nextjs/mode/show.mjs",
     "npm:deps:add": "node .devenv/tools/npm/deps/add.mjs",
     "npm:deps:outdated": "node .devenv/tools/npm/deps/outdated.mjs",
     "npm:deps:update": "node .devenv/tools/npm/deps/update.mjs",
@@ -135,7 +136,10 @@
     "git:commit": "node .devenv/tools/git/commit.mjs",
     "docker:assets:build": "node .devenv/tools/docker/assets/build.mjs",
     "docker:assets:verify": "node .devenv/tools/docker/assets/verify.mjs",
-    "docker:assets:push": "node .devenv/tools/docker/assets/push.mjs"
+    "docker:assets:push": "node .devenv/tools/docker/assets/push.mjs",
+    "docker:app:build": "node .devenv/tools/docker/app/build.mjs",
+    "docker:app:verify": "node .devenv/tools/docker/app/verify.mjs",
+    "docker:app:push": "node .devenv/tools/docker/app/push.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
@@ -187,6 +191,17 @@
     "access": "public"
   },
   "blueprint": {
-    "private": true
+    "private": true,
+    "options": [
+      {
+        "name": "mode",
+        "question": "Static export or Next.js server?",
+        "choices": [
+          "static",
+          "server"
+        ],
+        "default": "static"
+      }
+    ]
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+### Minor Changes
+
+- 6b2fc18: I made `npm run npm:publish:local` always reserve the package name with `0.0.0` (or a `0.0.0-<tag>` from `--version`), whatever `package.json` says, and restore `package.json` afterwards, so the real version stays for the release workflow with provenance. `npm run npm:deprecate:reservation` now takes several versions and defaults to `0.0.0` and `0.0.0-stage`.
+- 0185fad: A new app can be a static export or a Next.js server. The init CLI asks for the mode, or takes `--mode static|server` (default `static`), and writes it to `configs/nextjs-mode.json`. `next.config.ts`, `nextjs:build` and `nextjs:start` follow the mode, and the new `docker:app:build`, `docker:app:verify` and `docker:app:push` build the `assets` image (static) or the `server` image (a standalone Next.js server with a health check). CI builds both modes, and the release workflow builds the image for the app's mode. The vendored init CLI is refreshed from ts-blueprint so it can ask the question.
+
 ## 0.4.0
 
 ### Minor Changes

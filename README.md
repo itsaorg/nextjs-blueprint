@@ -3,393 +3,234 @@
  SPDX-License-Identifier: Apache-2.0
 -->
 
-# 🖼️ Next.js Static Site Blueprint (`@itsaorg/nextjs-blueprint`)
+# 🖼️ Next.js Blueprint (`@itsaorg/nextjs-blueprint`)
 
-A GitHub template and an `npx` init CLI for a static Next.js front end. It is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) and keeps its `.devenv`, Husky, Changesets, Git Flow scripts, and `npm run check`.
+[![CI](https://github.com/itsaorg/nextjs-blueprint/actions/workflows/ci.yml/badge.svg)](https://github.com/itsaorg/nextjs-blueprint/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@itsaorg/nextjs-blueprint.svg)](https://www.npmjs.com/package/@itsaorg/nextjs-blueprint)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-26-brightgreen.svg)](https://nodejs.org/)
 
-Each app is a Next.js 16 static export (`output: "export"`). `next build` writes a plain `out/` folder with no server code and no API routes. A `v*` tag ships that folder as an assets-only image (`FROM scratch` with `/out`), which a web server such as NGINX serves from a read-only volume.
+Start a Next.js 16 front end with one command, as a **static export** (a plain `out/` folder that any web server or CDN can serve) or as a **Next.js server** (server rendering, route handlers and middleware in a small Node image). It comes with a cookie-based API helper, `bigint` amount formatting, an optional cookieless analytics tag, a release image for either mode, and the full [`@itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) toolchain: strict TypeScript, ESLint, Prettier, Vitest, Husky, Changesets, Git Flow scripts and CI.
 
 ---
 
 ## 📑 Table of Contents
 
-- [🖼️ Next.js Static Site Blueprint (`@itsaorg/nextjs-blueprint`)](#️-nextjs-static-site-blueprint-itsaorgnextjs-blueprint)
+- [🖼️ Next.js Blueprint (`@itsaorg/nextjs-blueprint`)](#️-nextjs-blueprint-itsaorgnextjs-blueprint)
   - [📑 Table of Contents](#-table-of-contents)
-  - [⚡ 0. Quick Start With the Init CLI](#-0-quick-start-with-the-init-cli)
-  - [🗺️ 1. Where the Template Sits](#️-1-where-the-template-sits)
-  - [🚀 2. Creating an App](#-2-creating-an-app)
-  - [🔒 3. Session Cookie and API Calls](#-3-session-cookie-and-api-calls)
-  - [💰 4. Amounts as `bigint`](#-4-amounts-as-bigint)
-  - [📈 5. Analytics](#-5-analytics)
-  - [🧭 6. Scripts](#-6-scripts)
-  - [🌿 7. Git Flow](#-7-git-flow)
-  - [✅ 8. CI and Release](#-8-ci-and-release)
-  - [🐳 9. The Assets Image](#-9-the-assets-image)
-  - [📁 10. Layout](#-10-layout)
+  - [📋 1. Requirements](#-1-requirements)
+  - [🚀 2. Quick Start](#-2-quick-start)
+  - [🧰 3. Init CLI Options](#-3-init-cli-options)
+  - [🧱 4. What Your App Has](#-4-what-your-app-has)
+  - [🔒 5. Calling Your API](#-5-calling-your-api)
+  - [💰 6. Showing Amounts](#-6-showing-amounts)
+  - [📈 7. Analytics (Optional)](#-7-analytics-optional)
+  - [⚙️ 8. Build-Time Settings](#️-8-build-time-settings)
+  - [⌨️ 9. Everyday Commands](#️-9-everyday-commands)
+  - [🐳 10. The Release Image](#-10-the-release-image)
+  - [🚢 11. Releasing Your App](#-11-releasing-your-app)
+  - [🏗️ 12. Or Use It as a GitHub Template](#️-12-or-use-it-as-a-github-template)
+  - [📁 13. Layout](#-13-layout)
+  - [🙋 14. Help](#-14-help)
+  - [🤝 15. Contributing](#-15-contributing)
+  - [📄 16. License](#-16-license)
 
 ---
 
-## ⚡ 0. Quick Start With the Init CLI
+## 📋 1. Requirements
+
+- Node.js 26 and npm
+- Git
+- Docker, only for the release image
+- Git Flow AVH, if you want the branch scripts (`npm run gf:*`)
+
+On Windows, use Git Bash.
+
+## 🚀 2. Quick Start
 
 ```bash
-npx @itsaorg/nextjs-blueprint my-site
+npx @itsaorg/nextjs-blueprint init my-site
+cd my-site
+npm run dev
 ```
 
-The CLI asks for the name, description, author and GitHub repository, then downloads this template at the tag that matches the CLI's version. It copies the files, sets the identity in `package.json`, `NOTICE` and `CITATION.cff`, starts a git repository on `develop`, and runs `npm run setup`. An app made from it is private: its `package.json` gets `"private": true`, and its release is an assets image, not an npm package.
-
-Running it again in the same folder is safe. Files that already match are left alone, files you changed are kept, and `--force` overwrites them. `--yes` takes the defaults, `--dry-run` writes nothing, and `--no-git` or `--no-install` skip those steps.
+The CLI asks for the package name, description, author, GitHub repository and the mode (press Enter for each default), copies this blueprint at the tag that matches the CLI's version, gives the new project its identity, starts a git repository with `main` and `develop`, and runs `npm run setup`. `npm run dev` then serves the app with hot reload on <http://localhost:3000>.
 
 ```mermaid
 flowchart LR
-    A["🧑 npx @itsaorg/nextjs-blueprint my-site"] --> B["❓ name · description · author · repo"]
-    B --> C["⬇️ clone v&lt;version&gt;"] --> D["📄 copy files · set identity"]
-    D --> E["🌿 git init · develop"] --> F["🧰 npm run setup"] --> G["✅ npm run check"]
+    A["🧑 npx @itsaorg/nextjs-blueprint init my-site"] --> B["❓ name · description · author · repo · mode"]
+    B --> C["📄 copy files · set identity"] --> D["🌿 git: main + develop"] --> E["🧰 npm run setup"] --> F["▶️ npm run dev"]
 ```
 
-The CLI in `cli/` is compiled from `ts-blueprint`'s `src/cli` with `npm run cli:export` there. It is not edited in this repository.
+### Static export or server
 
-## 🗺️ 1. Where the Template Sits
+| Mode               | Pick it when                                                                       | `npm run build` writes | Release image                                            |
+| :----------------- | :--------------------------------------------------------------------------------- | :--------------------- | :------------------------------------------------------- |
+| `static` (default) | Every page can be built ahead of time, and data comes from your API in the browser | `out/`                 | `FROM scratch` with `/out`, for NGINX or a CDN           |
+| `server`           | You need rendering per request, route handlers or middleware                       | `.next/standalone/`    | `node:26-alpine` running the Next.js server on port 3000 |
 
-The template produces static files only. Everything dynamic comes from the browser talking to your auth service, your API, a wallet such as TronLink, and an optional analytics endpoint.
-
-```mermaid
-flowchart LR
-    subgraph Repo["📦 nextjs-blueprint"]
-        Src["src/app + src/lib"] --> Build["npm run nextjs:build"]
-        Build --> Out["out/ (HTML, JS, CSS)"]
-    end
-    Out --> Image["🐳 assets image<br/>FROM scratch /out"]
-    Image --> GHCR["ghcr.io/&lt;owner&gt;"]
-    GHCR --> Edge["🌐 web server<br/>NGINX read-only volume"]
-    Edge --> Browser["🧑 Browser"]
-    Browser -->|"cookie, credentials: include"| Auth["🔐 auth service"]
-    Browser -->|"cookie, credentials: include"| API["⚙️ API service"]
-    Browser -->|"sign unsigned tx"| TronLink["👛 TronLink"]
-    Browser -->|"cookieless hit (public sites)"| Analytics["📈 /analytics"]
-
-    classDef repo fill:#1e3a8a,stroke:#93c5fd,color:#ffffff
-    classDef ship fill:#7c2d12,stroke:#fdba74,color:#ffffff
-    classDef edge fill:#14532d,stroke:#86efac,color:#ffffff
-    classDef svc fill:#581c87,stroke:#d8b4fe,color:#ffffff
-    classDef user fill:#0f766e,stroke:#5eead4,color:#ffffff
-    class Src,Build,Out repo
-    class Image,GHCR ship
-    class Edge edge
-    class Auth,API,TronLink,Analytics svc
-    class Browser user
+```bash
+npx @itsaorg/nextjs-blueprint init my-app --mode server
 ```
 
-## 🚀 2. Creating an App
+The mode lives in `configs/nextjs-mode.json`, and `next.config.ts`, `npm run build`, `npm run start` and the image scripts all read it. To switch an existing app, change that file.
 
-The init CLI (§0) is the quickest way. Each app is a copy of this template that keeps or removes a few parts: an admin app keeps the analytics globe and builds without the tracker, and a public site removes the globe and builds with the tracker.
+To see the production build:
 
-```mermaid
-flowchart TD
-    T["🖼️ nextjs-blueprint"] -->|"npx @itsaorg/nextjs-blueprint my-site"| W["🏠 public site"]
-    T -->|"npx @itsaorg/nextjs-blueprint my-admin"| A["🛠️ admin app"]
-    W --> W1["delete src/app/analytics/<br/>NEXT_PUBLIC_ANALYTICS=1"]
-    A --> A1["keep src/app/analytics/ (globe.gl)<br/>tracker unset"]
-
-    classDef tpl fill:#1e3a8a,stroke:#93c5fd,color:#ffffff
-    classDef www fill:#065f46,stroke:#6ee7b7,color:#ffffff
-    classDef admin fill:#9a3412,stroke:#fdba74,color:#ffffff
-    class T tpl
-    class W,W1 www
-    class A,A1 admin
+```bash
+npm run build     # static: writes out/ · server: writes .next/standalone/
+npm run start     # serves it on http://localhost:3000
 ```
 
-1. Run the CLI, or `npm run gh:repo:bootstrap -- <name> --owner <org>` from a clone of this template. Bootstrap creates the private repository from this template and allows merge commits only. `--dry-run` prints the commands first.
-2. Clone the new repository, run `npm run setup`, then `npm run git:develop:publish` once so `origin/develop` exists for `gf:feature:start`.
-3. Without the CLI, set the name, description, and URLs in `package.json`, `NOTICE`, and `.github/CITATION.cff`, set `"private": true`, and remove `bin`, `publishConfig`, `blueprint` and `cli/`.
-4. A public site deletes `src/app/analytics/`, drops `"analytics"` from `REQUIRED_OUT_PATHS` in `.devenv/tools/docker/assets/lib.mjs`, and builds its release image with `docker:assets:build -- --analytics`. An admin app keeps all three.
-5. Run `npm run gh:pr:dependabot -- list` and merge what Dependabot opened.
+Your app is private: its `package.json` gets `"private": true`, and it is released as a container image, not an npm package.
 
-## 🔒 3. Session Cookie and API Calls
+## 🧰 3. Init CLI Options
 
-Your auth service sets the session cookie on the parent domain after it checks a wallet signature. The cookie is `HttpOnly; Secure; SameSite=Lax`, so the app never sees or stores a token. Every call goes through `apiFetch` in `src/lib/api.ts`, which always sends `credentials: "include"`, even when the caller passes something else. A non-2xx answer throws `ApiError`, and a `401` means the user signs in again.
+| Option                          | What it does                                                  |
+| :------------------------------ | :------------------------------------------------------------ |
+| `-y`, `--yes`                   | Takes every default and asks nothing.                         |
+| `--name`, `--description`       | Sets the package name and description.                        |
+| `--author`, `--repo <o/r>`      | Sets the author and the GitHub repository.                    |
+| `--dry-run`                     | Shows what it would do and writes nothing.                    |
+| `--force`                       | Replaces files that differ from the blueprint.                |
+| `--no-git`, `--no-install`      | Skips the git repository or `npm run setup`.                  |
+| `--mode <static\|server>`       | Picks a static export or a Next.js server (default `static`). |
+| `--ref <tag>`, `--source <dir>` | Uses another tag, or a local copy of the blueprint.           |
+| `-h`, `--help`                  | Lists every option.                                           |
+
+Running it again in the same folder is safe: files that already match are skipped, and files you changed are kept unless you pass `--force`.
+
+## 🧱 4. What Your App Has
+
+| File                           | What it does                                                           |
+| :----------------------------- | :--------------------------------------------------------------------- |
+| `src/app/page.tsx`             | The home page. Start here.                                             |
+| `src/app/layout.tsx`           | The root layout and global styles (system fonts, light and dark).      |
+| `src/app/not-found.tsx`        | The 404 page, exported as `out/404.html`.                              |
+| `src/app/icon.svg`             | The favicon. Replace it with yours.                                    |
+| `src/lib/api.ts`               | `apiFetch`, the helper for calls to your API.                          |
+| `src/lib/amount.ts`            | `bigint` formatting for token and TRX amounts.                         |
+| `src/app/analytics-script.tsx` | The optional analytics tag.                                            |
+| `src/app/analytics/page.tsx`   | An optional live globe of visitors (`globe.gl`), for an admin app.     |
+| `next.config.ts`               | `output: "export"` or `"standalone"`, from `configs/nextjs-mode.json`. |
+| `configs/nextjs-mode.json`     | The mode: `static` or `server`.                                        |
+
+In static mode the app has no route handlers and no rendering at request time, so dynamic data comes from the browser calling your own API. In server mode you can add route handlers under `src/app/` and render per request.
+
+## 🔒 5. Calling Your API
+
+`apiFetch` in `src/lib/api.ts` always sends `credentials: "include"`, so the browser attaches your auth service's `HttpOnly` session cookie and the app never reads or stores a token. A non-2xx answer throws `ApiError`, and a `401` means the user should sign in again.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant App as 🖼️ Static app
-    participant TL as 👛 Wallet (TronLink)
-    participant Auth as 🔐 Auth service
-    participant API as ⚙️ API service
+    participant B as 🌐 Browser
+    participant A as 🔐 Your auth service
+    participant P as ⚙️ Your API
 
-    App->>Auth: apiFetch("/v1/auth/tron/nonce", ..., AUTH_URL)
-    Auth-->>App: Message to sign
-    App->>TL: Ask the user to sign
-    TL-->>App: Signature
-    App->>Auth: apiFetch("/v1/auth/tron/verify", ..., AUTH_URL)
-    Auth-->>App: Set-Cookie session (parent domain, HttpOnly, Secure)
-    Note over App: No token in JS or localStorage
-    App->>API: apiFetch("/v1/me") with the cookie
-    alt Session valid
-        API-->>App: 200 JSON (amounts as decimal strings)
-    else Missing or expired
-        API-->>App: 401 → ApiError → sign in again
-    end
+    B->>A: sign in
+    A-->>B: Set-Cookie (HttpOnly; Secure; SameSite=Lax)
+    B->>P: apiFetch("/me") with the cookie
+    P-->>B: 200 JSON, or 401 to sign in again
 ```
 
-`NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_AUTH_URL` change the defaults `http://localhost:4001` and `http://localhost:4000` at build time. Wallet actions are unsigned transactions that the wallet signs. The app holds no key and signs nothing.
+If the app talks to a wallet, wallet actions are transactions that the wallet signs. The app holds no key.
 
-## 💰 4. Amounts as `bigint`
+## 💰 6. Showing Amounts
 
-Token balances in base units easily pass `Number.MAX_SAFE_INTEGER`. A 6-decimal token with a large supply can reach about 2.4 × 10²⁶ base units. Amounts arrive as decimal strings and never pass through a JavaScript `number`. TRX (sun) and token base units have separate formatters, so they are never mixed.
+Token balances in base units easily pass what a JavaScript `number` holds exactly (2⁵³). Amounts arrive from your API as decimal strings and stay `bigint` in code. `formatBaseUnits(raw, decimals, maxFraction)` groups the whole part with commas, trims trailing zeros, and cuts extra fraction digits instead of rounding up. TRX (sun) and token base units have separate formatters, so they are never mixed.
 
-```mermaid
-flowchart LR
-    JSON["📨 API / contracts<br/>&quot;240000000000000000000000000&quot;"] --> Parse["parseBaseUnits()<br/>whole digits only"]
-    Parse --> Big["🔢 bigint"]
-    Big --> Sun["formatSun()<br/>TRX, 6 decimals"]
-    Big --> Token["formatTokenBase()<br/>sample token, 6 decimals"]
-    Sun --> UI1["123.456789"]
-    Token --> UI2["240,000,000,000,000,000,000"]
-    Parse -.->|"1.5, 1e6, 0x10, empty"| Err["❌ RangeError"]
+## 📈 7. Analytics (Optional)
 
-    classDef io fill:#334155,stroke:#cbd5e1,color:#ffffff
-    classDef fn fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
-    classDef big fill:#a16207,stroke:#fde047,color:#ffffff
-    classDef bad fill:#b91c1c,stroke:#fca5a5,color:#ffffff
-    class JSON,UI1,UI2 io
-    class Parse,Sun,Token fn
-    class Big big
-    class Err bad
-```
+Set `NEXT_PUBLIC_ANALYTICS=1` at build time and the layout adds `<script src="<NEXT_PUBLIC_ANALYTICS_ORIGIN>/analytics/script.js" defer>`. Without it, the build has no tag. Use a tracker that sets no cookie and stores no client address.
 
-`formatBaseUnits(raw, decimals, maxFraction)` groups the whole part with commas, trims trailing zeros, and cuts extra fraction digits instead of rounding up.
+The `/analytics` page loads `globe.gl` in the browser and draws live points from `NEXT_PUBLIC_ANALYTICS_WS_URL`. It suits an admin app. A public site can delete `src/app/analytics/` and remove `"analytics"` from `REQUIRED_OUT_PATHS` in `.devenv/tools/docker/assets/lib.mjs`.
 
-## 📈 5. Analytics
+## ⚙️ 8. Build-Time Settings
 
-`src/app/analytics-script.tsx` adds `<script src="<NEXT_PUBLIC_ANALYTICS_ORIGIN>/analytics/script.js" defer>` only when the build sets `NEXT_PUBLIC_ANALYTICS=1`. The origin defaults to `http://localhost:4003`. The value is inlined at build time, so each export either has the tag or does not. Use a tracker that sets no cookie and stores no client address.
+These are read when `next build` runs and are written into the static files.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant B as 🧑 Browser on a public site
-    participant N as 🌐 Web server (NGINX)
-    participant S as 📈 Analytics service
-    participant Adm as 🛠️ Admin app /analytics/
+| Variable                       | Default                            | What it sets                         |
+| :----------------------------- | :--------------------------------- | :----------------------------------- |
+| `NEXT_PUBLIC_API_URL`          | `http://localhost:4001`            | Your API's base URL                  |
+| `NEXT_PUBLIC_AUTH_URL`         | `http://localhost:4000`            | Your auth service's base URL         |
+| `NEXT_PUBLIC_ANALYTICS`        | unset                              | `1` adds the analytics tag           |
+| `NEXT_PUBLIC_ANALYTICS_ORIGIN` | `http://localhost:4003`            | Where the analytics script is served |
+| `NEXT_PUBLIC_ANALYTICS_WS_URL` | `ws://localhost:4003/analytics/ws` | The live feed for the globe page     |
 
-    B->>N: GET /analytics/script.js
-    N->>S: proxy
-    B->>N: POST /analytics/collect (no cookie)
-    N->>S: proxy → city lookup, address dropped
-    S-->>Adm: NEXT_PUBLIC_ANALYTICS_WS_URL (behind an access gateway)
-    Note over Adm: globe.gl plots { lat, lng } points
-```
+## ⌨️ 9. Everyday Commands
 
-The admin page loads `globe.gl` with a dynamic import after mount, because three.js needs the browser and cannot run while the static pages are generated. It reads live points from `NEXT_PUBLIC_ANALYTICS_WS_URL` (default `ws://localhost:4003/analytics/ws`).
+| Command                         | What it does                                                               |
+| :------------------------------ | :------------------------------------------------------------------------- |
+| `npm run dev`                   | The dev server with hot reload on port 3000 (`-- --port 3001` to move it). |
+| `npm run build`                 | Builds the app: `out/` (static) or `.next/standalone/` (server).           |
+| `npm run start`                 | Serves the build on port 3000.                                             |
+| `npm run check`                 | The full gate CI runs: typecheck, format, lint, layout, tests, build.      |
+| `npm run vitest:run`            | Runs the tests.                                                            |
+| `npm run npm:deps:add -- <pkg>` | Adds a dependency (`-- --save-dev <pkg>` for a dev one).                   |
+| `npm run nextjs:mode`           | Prints the mode.                                                           |
+| `npm run docker:app:build`      | Builds the release image for the mode (`-- --analytics` adds the tag).     |
+| `npm run docker:app:verify`     | Checks the image: the files under `/out`, or the server answering `GET /`. |
 
-## 🧭 6. Scripts
+Every tool runs through `npm run`. Your project's `.github/CONTRIBUTING.md` lists every script and the branch and release flow.
 
-Every command runs through `npm run` or a `.devenv` script. The blueprint scripts are kept. This map shows the scripts this template adds or changes.
+## 🐳 10. The Release Image
 
-```mermaid
-flowchart LR
-    subgraph Dev["🧪 Develop"]
-        dev["nextjs:dev"]
-        build["nextjs:build / build"]
-        serve["nextjs:start"]
-        start2["dev · build · start · lint"]
-        typegen["nextjs:typegen · nextjs:info"]
-        deps["npm:deps:add · outdated · update · remove"]
-    end
-    subgraph Gate["✅ Gate"]
-        check["check"] --> tc["tsc:typecheck"] --> pc["prettier:check"] --> el["eslint:lint"] --> lc["layout:check"] --> vt["vitest:run"] --> nb["nextjs:build"]
-    end
-    subgraph Ship["🐳 Image"]
-        db["docker:assets:build"] --> dv["docker:assets:verify"] --> dp["docker:assets:push"]
-    end
-    subgraph Repo["🧬 Repo and board"]
-        boot["gh:repo:bootstrap"]
-        devpub["git:develop:publish"]
-        board["gh:project:status"]
-        watch["gh:pr:checks · gh:run:watch"]
-        back["gf:release:backmerge"]
-    end
+The `Dockerfile` builds the app in a Node stage, then ships one of two targets:
 
-    classDef dev fill:#0e7490,stroke:#67e8f9,color:#ffffff
-    classDef gate fill:#15803d,stroke:#86efac,color:#ffffff
-    classDef ship fill:#c2410c,stroke:#fdba74,color:#ffffff
-    classDef repo fill:#7e22ce,stroke:#d8b4fe,color:#ffffff
-    class dev,build,serve,start2,typegen,deps dev
-    class check,tc,pc,el,lc,vt,nb gate
-    class db,dv,dp ship
-    class boot,devpub,board,watch,back repo
-```
+- **`assets`** (static): only `/out` in a `FROM scratch` image, with no shell, no Node and nothing to run. Mount it into a web server such as NGINX as a read-only volume, or copy `out/` straight to a CDN.
+- **`server`** (server): the standalone Next.js server on `node:26-alpine`, run as the `node` user on port 3000 with a health check.
 
-| Script                                     | What it does                                                                                         |
-| :----------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| `npm run nextjs:dev`                       | Dev server with hot reload on `http://localhost:3000` (`-- --port 3001` to move it).                 |
-| `npm run nextjs:build`                     | Static export into `out/`. Fails if `out/index.html` is missing. `npm run build` is the same step.   |
-| `npm run nextjs:start`                     | Serves `out/` on `http://localhost:3000` the way NGINX does (`next start` cannot serve an export).   |
-| `npm run check`                            | `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, then `nextjs:build`. |
-| `npm run npm:deps:add -- <spec>`           | Adds or upgrades a dependency and its lockfile entry (`-- --save-dev <spec>` for tooling).           |
-| `npm run npm:deps:outdated`                | Lists dependencies that are behind; `-- --strict` fails when any are.                                |
-| `npm run npm:deps:update`                  | Moves dependencies to the newest version in their major. Run it before every template release.       |
-| `npm run npm:deps:remove -- <name>`        | Removes a dependency and its lockfile entry.                                                         |
-| `npm run nextjs:typegen`                   | Writes the route, page and layout types into `.next/types` without a full build.                     |
-| `npm run nextjs:info`                      | Prints the system and Next.js versions a Next.js bug report asks for.                                |
-| `npm run dev` / `build` / `start` / `lint` | The `create-next-app` names: `nextjs:dev`, `nextjs:build`, `nextjs:start` and `eslint:lint`.         |
-| `npm run docker:assets:build`              | Builds the `assets` image as `<package name>:local` (`-- --analytics`, `-- --tag <ref>`).            |
-| `npm run docker:assets:verify`             | Copies `/out` out of the image and checks `index.html`, `404.html`, `_next/`, `analytics/`.          |
-| `npm run docker:assets:push -- --tag <r>`  | Pushes the image to its registry, and `:latest` with `--latest`. Log in first.                       |
-| `npm run gh:repo:bootstrap -- <name>`      | Creates `<owner>/<name>` (`--owner`) from this template, merge commits only (`--template`).          |
-| `npm run git:develop:publish`              | First push of `develop` to `origin` on a new repo. Skips when it already exists.                     |
-| `npm run gh:project:status -- <n> <col>`   | Moves issue `<n>` to a column on the `githubProject` board. `gf:*:start` does this by itself.        |
-| `npm run gh:pr:checks -- <n> --watch`      | Waits for a pull request's checks and fails if one fails.                                            |
-| `npm run gh:pr:edit` / `gh:comment:create` | Edits a pull request (title, body, assignee) or posts a comment.                                     |
-| `npm run gh:run:watch -- <workflow> <ref>` | Waits for the newest run of a workflow on a branch or tag and fails if it fails.                     |
-| `npm run gf:release:backmerge`             | After a release, PR from `main` into `develop`, checks, merge commit (`-- --no-merge` to stop).      |
-| `npm run clean:out` / `npm run clean:next` | Removes `out/` or `.next/`.                                                                          |
+`npm run docker:app:build` picks the target for your mode.
 
-## 🌿 7. Git Flow
+## 🚢 11. Releasing Your App
 
-`main` holds released versions and `develop` holds the next one. Work starts from an issue, runs on a `feature/<issue>-<slug>` branch, and lands in `develop` through a pull request merged with a merge commit. A release branch bumps the version with Changesets, merges into `main`, and is tagged `v<version>`.
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"git0": "#2563eb", "git1": "#16a34a", "git2": "#ea580c", "git3": "#9333ea", "gitBranchLabel0": "#ffffff", "gitBranchLabel1": "#ffffff", "gitBranchLabel2": "#ffffff", "gitBranchLabel3": "#ffffff"}}}%%
-gitGraph
-    commit id: "Initial commit"
-    branch develop
-    checkout develop
-    branch feature/5-docs
-    checkout feature/5-docs
-    commit id: "feat: ..."
-    checkout develop
-    merge feature/5-docs id: "Merge PR"
-    branch release/0.1.0
-    checkout release/0.1.0
-    commit id: "changeset:version"
-    checkout main
-    merge release/0.1.0 tag: "v0.1.0"
-    checkout develop
-    merge main id: "gf:release:backmerge"
-```
+A `v*` tag on `main` runs `.github/workflows/release.yml`. It runs `npm run check`, pushes the release image for your mode to `ghcr.io/<owner>/<repo>:<tag>` and `:latest`, and creates the GitHub Release.
 
 ```bash
-npm run gf:feature:start -- <issue>-<slug>             # branch off develop, card to In Progress
-npm run changeset:add                                  # skip only for docs and chores
-npm run check                                          # the same gate as CI
-npm run gf:feature:publish -- --body-file .git/pr-body.md
-npm run gf:feature:finish -- --allow-unapproved --pr <n> --merge
-npm run gf:release:start -- <x.y.z>                    # then npm run changeset:version
+npm run gf:release:start -- 1.0.0
+npm run changeset:version
 npm run gf:release:publish
-npm run gf:release:finish -- --allow-unapproved --pr <n> --merge
-npm run git:tag:version -- --push                      # on main: starts release.yml
-npm run gh:run:watch -- release.yml v<x.y.z>
-npm run gf:release:backmerge                           # PR main → develop, merge commit
+npm run gf:release:finish
+npm run git:tag:version -- --push
 ```
 
-`gf:release:finish` merges the release into `main` and deletes the release branch, but does not touch `develop`. `gf:release:backmerge` opens a pull request from `main` into `develop` (or reuses the open one), waits for its checks, and merges it with a merge commit, so `develop` carries the version and the CHANGELOG entry. Pull request checks use `npm run gh:pr:checks -- <n> --watch`, and `gh:pr:edit` and `gh:comment:create` change a PR or post a comment without a raw `gh` command.
+Deploying the image stays a separate step that you choose.
 
-Publishing takes the PR title and assignees from the linked issue when the body has no `#` heading.
+## 🏗️ 12. Or Use It as a GitHub Template
 
-## ✅ 8. CI and Release
+1. Open [itsaorg/nextjs-blueprint](https://github.com/itsaorg/nextjs-blueprint), click **Use this template**, tick **Include all branches**, and create a private repository.
+2. Clone it and run `npm run setup`.
+3. In `package.json`, set `name`, `description`, `repository`, `bugs` and `homepage`, set `"private": true`, and remove `bin`, `publishConfig` and `blueprint`. Delete the `cli/` folder.
+4. Set the title in `NOTICE` and `.github/CITATION.cff`.
 
-`ci.yml` runs `npm run check` on every pull request and on pushes to `main` and `develop`. `release.yml` runs on a `v*` tag. Both install Node 26 from `.nvmrc` with `npm clean-install`.
+The init CLI does all of this for you, so it is the shorter path.
 
-```mermaid
-flowchart TD
-    PR["🔀 PR or push to main/develop"] --> CI["ci.yml"]
-    CI --> Setup1["setup: Node 26 + npm clean-install"] --> Check1["npm run check"]
-    Tag["🏷️ v* tag<br/>npm run git:tag:version -- --push"] --> REL["release.yml"]
-    REL --> Setup2["setup: Node 26 + npm clean-install"] --> Check2["npm run check"]
-    Check2 --> NPM["npm run npm:release<br/>(template only)"] --> DB["npm run docker:assets:build<br/>--tag ghcr.io/&lt;owner&gt;/&lt;repo&gt;:&lt;tag&gt;"]
-    DB --> DV["npm run docker:assets:verify"]
-    DV --> Login["docker/login-action<br/>ghcr.io + GITHUB_TOKEN"]
-    Login --> DP["npm run docker:assets:push --latest"]
-    DP --> GR["📢 GitHub Release<br/>generated notes"]
-    DP -.->|"separate step"| Deploy["copy /out to the<br/>web server volume"]
-
-    classDef trig fill:#334155,stroke:#cbd5e1,color:#ffffff
-    classDef ci fill:#15803d,stroke:#86efac,color:#ffffff
-    classDef rel fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
-    classDef img fill:#c2410c,stroke:#fdba74,color:#ffffff
-    classDef later fill:#6b7280,stroke:#d1d5db,color:#ffffff,stroke-dasharray: 5 5
-    class PR,Tag trig
-    class CI,Setup1,Check1 ci
-    class REL,Setup2,Check2,GR,NPM rel
-    class DB,DV,Login,DP img
-    class Deploy later
-```
-
-The release needs no stored secret for the image: `GITHUB_TOKEN` logs in to `ghcr.io` and creates the Release. This template repository also publishes `@itsaorg/nextjs-blueprint` (the init CLI) to npm in the same run, through npm trusted publishing (`id-token: write`, `npm run npm:trust`). That step runs only when `cli/main.js` exists, so an app made from the template skips it.
-
-## 🐳 9. The Assets Image
-
-The `Dockerfile` has two stages. The build stage installs with `npm clean-install --ignore-scripts` (the `prepare` hook needs `.devenv` and git, which that layer does not have) and runs `npm run build`. The final stage is `FROM scratch` and holds only `/out`, so it has no shell, no Node, and nothing to run.
-
-```mermaid
-flowchart LR
-    subgraph Build["🏗️ build stage: node:26-alpine"]
-        P["COPY package.json<br/>package-lock.json"] --> I["npm clean-install<br/>--ignore-scripts"]
-        I --> C["COPY . ."] --> A["ARG NEXT_PUBLIC_ANALYTICS"] --> NB["npm run build"]
-    end
-    subgraph Assets["📦 assets stage: FROM scratch"]
-        O["/out<br/>index.html, 404.html,<br/>_next/, analytics/"]
-    end
-    NB -->|"COPY --from=build /app/out /out"| O
-    O --> Vol["🌐 read-only NGINX volume<br/>on the web server"]
-
-    classDef build fill:#0f766e,stroke:#5eead4,color:#ffffff
-    classDef assets fill:#b45309,stroke:#fcd34d,color:#ffffff
-    classDef edge fill:#14532d,stroke:#86efac,color:#ffffff
-    class P,I,C,A,NB build
-    class O assets
-    class Vol edge
-```
-
-`npm run docker:assets:build` then `npm run docker:assets:verify` build and check the same image locally in Docker Desktop. Verify prints whether the tracker tag is in `index.html`.
-
-## 📁 10. Layout
-
-```mermaid
-flowchart TD
-    Root["📁 nextjs-blueprint"] --> App["src/app"]
-    Root --> Lib["src/lib"]
-    Root --> Tests["tests/unit"]
-    Root --> Dev[".devenv"]
-    App --> L["layout.tsx · page.tsx"]
-    App --> AS["analytics-script.tsx"]
-    App --> AP["analytics/page.tsx (admin)"]
-    Lib --> Am["amount.ts"]
-    Lib --> Api["api.ts · api-error.ts"]
-    Dev --> DN["deps/nextjs: dev, build, start, typegen, info"]
-    Dev --> TD["tools/docker/assets: build, verify, push"]
-    Dev --> TG["tools/gh/repo, tools/git/develop, tools/gh/project"]
-
-    classDef root fill:#1e293b,stroke:#94a3b8,color:#ffffff
-    classDef app fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
-    classDef lib fill:#a16207,stroke:#fde047,color:#ffffff
-    classDef test fill:#15803d,stroke:#86efac,color:#ffffff
-    classDef dev fill:#7e22ce,stroke:#d8b4fe,color:#ffffff
-    class Root root
-    class App,L,AS,AP app
-    class Lib,Am,Api lib
-    class Tests test
-    class Dev,DN,TD,TG dev
-```
+## 📁 13. Layout
 
 ```text
-cli/                          # the init CLI, exported from ts-blueprint (do not edit)
 src/
-├── app/
-│   ├── layout.tsx            # root shell, imports globals.css, mounts AnalyticsScript
-│   ├── page.tsx              # placeholder home page
-│   ├── not-found.tsx         # 404 page, exported as out/404.html
-│   ├── globals.css           # system fonts, light and dark
-│   ├── icon.svg              # app icon (favicon), replaced per app
-│   ├── analytics-script.tsx  # cookieless tracker, NEXT_PUBLIC_ANALYTICS=1 only
-│   └── analytics/page.tsx    # admin only: globe.gl + NEXT_PUBLIC_ANALYTICS_WS_URL
-└── lib/
-    ├── amount.ts             # bigint parse and format for sun and token base units
-    ├── api.ts                # apiFetch with credentials: "include"
-    └── api-error.ts          # ApiError for non-2xx answers
+├── app/                      # pages, layout, 404, icon, analytics tag and globe page
+└── lib/                      # apiFetch and the amount formatters
 public/                       # static files served from the site root
-tests/unit/                   # vitest for src/lib
-next.config.ts                # output: "export", unoptimized images, trailing slashes
+tests/unit/                   # Vitest tests for src/lib
+.devenv/                      # the scripts behind every npm run command
+configs/nextjs-mode.json      # the mode: static or server
+next.config.ts                # output: "export" or "standalone"
 Dockerfile                    # build stage, then FROM scratch with /out
-.github/workflows/            # ci.yml (npm run check), release.yml (assets image + Release)
+.github/workflows/            # ci.yml and release.yml
 ```
+
+## 🙋 14. Help
+
+- [How-to guides](.github/HOW-TO.md)
+- [Support](.github/SUPPORT.md)
+- [Security policy](.github/SECURITY.md)
+
+## 🤝 15. Contributing
+
+See [CONTRIBUTING](.github/CONTRIBUTING.md).
+
+## 📄 16. License
+
+[Apache-2.0](LICENSE). Please follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
