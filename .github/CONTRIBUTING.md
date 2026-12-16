@@ -17,6 +17,7 @@
   - [🏷️ Labels](#️-labels)
   - [🔀 Open a pull request](#-open-a-pull-request)
   - [✅ Required check](#-required-check)
+  - [🧩 Maintaining the blueprint](#-maintaining-the-blueprint)
   - [📘 How-to FAQ](#-how-to-faq)
 
 Follow the steps in order the first time. Later changes can start at [Start a branch](#-start-a-branch). Step-by-step tutorials live in [HOW-TO.md](HOW-TO.md).
@@ -289,6 +290,14 @@ That command typechecks, checks formatting, lints, checks layout, runs tests, th
 ```bash
 npm run vitest:coverage
 ```
+
+## 🧩 Maintaining the blueprint
+
+- The init CLI in `cli/` is compiled from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint)'s `src/cli` and copied here with `npm run cli:export -- ../nextjs-blueprint` in ts-blueprint. I never edit `cli/` in this repository.
+- The release workflow publishes `@itsaorg/nextjs-blueprint` (the init CLI) to npm with provenance on a `v*` tag. That step runs only when `cli/main.js` exists, so a project made from the blueprint skips it.
+- A project made from the blueprint gets `"private": true` and loses `bin`, `publishConfig`, `blueprint` and `cli/`, so the consumer test accepts either shape.
+- `npm run gh:repo:bootstrap -- <name> --owner <org>` creates a repository from the blueprint with merge commits only, and `npm run git:develop:publish` pushes its first `develop`. Run `npm run npm:deps:update` before every blueprint release.
+- Work lands on `develop` through feature pull requests with merge commits and reaches `main` through a release branch. `main` always holds the latest release, which is what **Use this template** copies.
 
 ## 📘 How-to FAQ
 
