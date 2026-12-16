@@ -1,7 +1,7 @@
 /** ==============================================================
  * 🧪 Amount helper tests
  * ---------------------------------------------------------------
- * Checks bigint parsing and formatting, including UDAWG v1 sized
+ * Checks bigint parsing and formatting, including 10²⁶-sized token
  * balances far beyond Number.MAX_SAFE_INTEGER.
  *
  * HOW TO RUN:
@@ -14,7 +14,7 @@
  * ============================================================== */
 
 import { describe, expect, it } from "vitest";
-import { formatBaseUnits, formatSun, formatUdawgBase, parseBaseUnits } from "../../src/lib/amount";
+import { formatBaseUnits, formatSun, formatTokenBase, parseBaseUnits } from "../../src/lib/amount";
 
 describe("parseBaseUnits", () => {
   it("reads decimal strings without losing precision", () => {
@@ -54,7 +54,7 @@ describe("asset formatters", () => {
     expect(formatSun(123456789n)).toBe("123.456789");
   });
 
-  it("formats UDAWG base units at full size", () => {
-    expect(formatUdawgBase(240000000000000000000000000n)).toBe("240,000,000,000,000,000,000");
+  it("formats token base units at full size", () => {
+    expect(formatTokenBase(240000000000000000000000000n)).toBe("240,000,000,000,000,000,000");
   });
 });

@@ -135,16 +135,16 @@ sequenceDiagram
 
 ## 💰 4. Amounts as `bigint`
 
-Token balances in base units easily pass `Number.MAX_SAFE_INTEGER`. The sample token, UDAWG (6 decimals), reaches about 2.4 × 10²⁶ base units. Amounts arrive as decimal strings and never pass through a JavaScript `number`. TRX (sun) and UDAWG base units have separate formatters, so they are never mixed.
+Token balances in base units easily pass `Number.MAX_SAFE_INTEGER`. A 6-decimal token with a large supply can reach about 2.4 × 10²⁶ base units. Amounts arrive as decimal strings and never pass through a JavaScript `number`. TRX (sun) and token base units have separate formatters, so they are never mixed.
 
 ```mermaid
 flowchart LR
     JSON["📨 API / contracts<br/>&quot;240000000000000000000000000&quot;"] --> Parse["parseBaseUnits()<br/>whole digits only"]
     Parse --> Big["🔢 bigint"]
     Big --> Sun["formatSun()<br/>TRX, 6 decimals"]
-    Big --> Udawg["formatUdawgBase()<br/>UDAWG, 6 decimals"]
+    Big --> Token["formatTokenBase()<br/>sample token, 6 decimals"]
     Sun --> UI1["123.456789"]
-    Udawg --> UI2["240,000,000,000,000,000,000"]
+    Token --> UI2["240,000,000,000,000,000,000"]
     Parse -.->|"1.5, 1e6, 0x10, empty"| Err["❌ RangeError"]
 
     classDef io fill:#334155,stroke:#cbd5e1,color:#ffffff
@@ -152,7 +152,7 @@ flowchart LR
     classDef big fill:#a16207,stroke:#fde047,color:#ffffff
     classDef bad fill:#b91c1c,stroke:#fca5a5,color:#ffffff
     class JSON,UI1,UI2 io
-    class Parse,Sun,Udawg fn
+    class Parse,Sun,Token fn
     class Big big
     class Err bad
 ```
@@ -384,7 +384,7 @@ src/
 │   ├── analytics-script.tsx  # cookieless tracker, NEXT_PUBLIC_ANALYTICS=1 only
 │   └── analytics/page.tsx    # admin only: globe.gl + NEXT_PUBLIC_ANALYTICS_WS_URL
 └── lib/
-    ├── amount.ts             # bigint parse and format for sun and UDAWG base units
+    ├── amount.ts             # bigint parse and format for sun and token base units
     ├── api.ts                # apiFetch with credentials: "include"
     └── api-error.ts          # ApiError for non-2xx answers
 public/                       # static files served from the site root
