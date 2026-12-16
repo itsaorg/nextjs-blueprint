@@ -1,8 +1,9 @@
 # =============================================================================
-# 🚀 release — assets-only image and GitHub Release on version tags
+# 🚀 release — the app image (assets or server) and GitHub Release on version tags
 # =============================================================================
 # 📌 Purpose: on a `v*` tag, run the same gate as CI, build the Dockerfile
-#    `assets` target (FROM scratch with /out), check /out, push it to
+#    target for the app's mode (assets: FROM scratch with /out; server: the
+#    standalone Next.js server), check it, push it to
 #    ghcr.io/<owner>/<repo>:<tag> and :latest, then create the GitHub
 #    Release with generated notes. The template itself also publishes its
 #    init CLI to npm; an app made from it has no cli/ folder, so that step
@@ -44,10 +45,10 @@ jobs:
       # 📦 npm: only the template (it ships cli/); apps skip this
       - if: ${{ hashFiles('cli/main.js') != '' }}
         run: npm run npm:release
-      # 🐳 build: the assets target, tagged for ghcr.io
-      - run: npm run docker:assets:build -- --tag "$IMAGE"
-      # 🔍 verify: /out holds index.html, 404.html, _next/, analytics/
-      - run: npm run docker:assets:verify -- --tag "$IMAGE"
+      # 🐳 build: the assets or server target for the app's mode, tagged for ghcr.io
+      - run: npm run docker:app:build -- --tag "$IMAGE"
+      # 🔍 verify: the static files under /out, or the server answering GET /
+      - run: npm run docker:app:verify -- --tag "$IMAGE"
       # 🔑 login: ghcr.io with the workflow token (no stored secret)
       - uses: docker/login-action@v4
         with:
@@ -55,7 +56,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       # 📤 push: :<tag> and :latest
-      - run: npm run docker:assets:push -- --tag "$IMAGE" --latest
+      - run: npm run docker:app:push -- --tag "$IMAGE" --latest
       # 📢 release: GitHub Release with generated notes, once
       - name: Create GitHub Release
         env:

@@ -34,3 +34,14 @@ jobs:
       - uses: ./.github/actions/setup
       # ✅ check: full CI gate via package.scripts → .devenv
       - run: npm run check
+      # 🎚️ server mode: the same app as a standalone Next.js server
+      - run: npm run nextjs:build
+        env:
+          NEXTJS_MODE: server
+      # 🐳 server image: build the server target and check it answers GET /
+      - run: npm run docker:app:build -- --tag blueprint-server:ci
+        env:
+          NEXTJS_MODE: server
+      - run: npm run docker:app:verify -- --tag blueprint-server:ci
+        env:
+          NEXTJS_MODE: server

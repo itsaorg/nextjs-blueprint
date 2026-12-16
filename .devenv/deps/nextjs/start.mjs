@@ -7,7 +7,8 @@
  * built `out/` folder on http://localhost:3000 with a
  * small static file server, the same files NGINX serves in
  * production (`trailingSlash: true` maps /path/ to
- * /path/index.html). Run `npm run nextjs:build` first.
+ * /path/index.html). In server mode it runs the standalone server
+ * from .next/standalone/ instead. Run `npm run nextjs:build` first.
  *
  * HOW TO RUN:
  *   npm run nextjs:start
@@ -29,7 +30,9 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { boxBanner, forwardedArgs, logError, logOk, repoRoot } from "../../lib/tool-lib.mjs";
+import { nextjsMode } from "../../tools/nextjs/mode/lib.mjs";
 
 const args = forwardedArgs();
 const at = args.indexOf("--port");
@@ -46,6 +49,22 @@ const types = {
   ".txt": "text/plain; charset=utf-8",
   ".woff2": "font/woff2",
 };
+
+if (nextjsMode() === "server") {
+  const server = path.join(repoRoot, ".next", "standalone", "server.js");
+  if (!fs.existsSync(server)) {
+    logError(".next/standalone/server.js is missing. Run npm run nextjs:build first.");
+    process.exit(1);
+  }
+  boxBanner("▶️  nextjs:start (server)");
+  logOk(`serving the standalone server on http://localhost:${port}`);
+  const result = spawnSync(process.execPath, [server], {
+    cwd: path.dirname(server),
+    stdio: "inherit",
+    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1" },
+  });
+  process.exit(result.status ?? 1);
+}
 
 if (!fs.existsSync(path.join(root, "index.html"))) {
   logError("out/index.html is missing. Run npm run nextjs:build first.");
