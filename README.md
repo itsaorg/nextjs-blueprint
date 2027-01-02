@@ -201,7 +201,7 @@ Deploying the image stays a separate step that you choose.
 
 1. Open [itsaorg/nextjs-blueprint](https://github.com/itsaorg/nextjs-blueprint), click **Use this template**, tick **Include all branches**, and create a private repository.
 2. Clone it and run `npm run setup`.
-3. In `package.json`, set `name`, `description`, `repository`, `bugs` and `homepage`, set `"private": true`, and remove `bin`, `publishConfig` and `blueprint`. Delete the `cli/` folder.
+3. In `package.json`, set `name`, `description`, `repository`, `bugs` and `homepage`, set `"private": true`, and remove `bin`, `publishConfig` and `blueprint`. Delete the folders `cli/`, `.blueprint/` and `tests/unit/cli/`.
 4. Set the title in `NOTICE` and `.github/CITATION.cff`.
 
 The init CLI does all of this for you, so it is the shorter path.
