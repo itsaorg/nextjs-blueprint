@@ -58,7 +58,11 @@ import {
 } from "../../.devenv/deps/changeset/add.mjs";
 import { isVersionBranch } from "../../.devenv/deps/changeset/version.mjs";
 import { parseTagArgs } from "../../.devenv/tools/git/tag-version.mjs";
-import { assertPackSmokePaths } from "../../.devenv/tools/npm/pack/smoke.mjs";
+import {
+  assertPackSmokePaths,
+  packSmoke,
+  promisedPackPaths,
+} from "../../.devenv/tools/npm/pack/smoke.mjs";
 
 describe("label sync helpers", () => {
   it("normalizes label colors", () => {
@@ -93,7 +97,10 @@ describe("changeset pending helpers", () => {
 
 describe("git-flow issue gate helpers", () => {
   it("parses issue slug names", () => {
-    expect(parseIssueSlug("42-add-login")).toEqual({ number: "42", slug: "add-login" });
+    expect(parseIssueSlug("42-add-login")).toEqual({
+      number: "42",
+      slug: "add-login",
+    });
     expect(parseIssueSlug("add-login")).toBe(null);
     expect(parseIssueSlug("1.2.0")).toBe(null);
   });
@@ -103,7 +110,10 @@ describe("git-flow issue gate helpers", () => {
     expect(parseIssueSlug("42-add--login")).toBe(null);
     expect(parseIssueSlug("42-add-login-")).toBe(null);
     expect(parseIssueSlug("042-add-login")).toBe(null);
-    expect(parseIssueSlug(`7-${"a".repeat(50)}`)).toEqual({ number: "7", slug: "a".repeat(50) });
+    expect(parseIssueSlug(`7-${"a".repeat(50)}`)).toEqual({
+      number: "7",
+      slug: "a".repeat(50),
+    });
     expect(parseIssueSlug(`7-${"a".repeat(51)}`)).toBe(null);
   });
 
@@ -328,14 +338,33 @@ describe("git tag helper flags", () => {
 });
 
 describe("npm pack smoke assertions", () => {
-  it("accepts a typical dry-run path list", () => {
+  it("reads the promised files from package.json", () => {
+    expect(promisedPackPaths({})).toEqual(["package.json"]);
     expect(
-      assertPackSmokePaths(["package.json", "dist/index.js", "dist/index.d.ts", "README.md"]).ok,
-    ).toBe(true);
+      promisedPackPaths({
+        bin: { app: "./cli/main.js" },
+        main: "dist/index.js",
+        types: "dist/index.d.ts",
+        exports: { ".": { import: "./dist/index.js" }, "./*": "./dist/*.js" },
+      }),
+    ).toEqual(["package.json", "cli/main.js", "dist/index.js", "dist/index.d.ts"]);
   });
 
-  it("rejects missing dist or secrets", () => {
-    expect(assertPackSmokePaths(["package.json"]).ok).toBe(false);
-    expect(assertPackSmokePaths(["package.json", "dist/index.js", ".env"]).ok).toBe(false);
+  it("accepts a package that has every promised file", () => {
+    const promised = ["package.json", "cli/main.js"];
+    expect(assertPackSmokePaths(["package.json", "cli/main.js", "README.md"], promised).ok).toBe(
+      true,
+    );
+  });
+
+  it("rejects a missing promised file or secrets", () => {
+    const promised = ["package.json", "cli/main.js"];
+    expect(assertPackSmokePaths(["package.json"], promised).ok).toBe(false);
+    expect(assertPackSmokePaths([...promised, ".env"], promised).ok).toBe(false);
+  });
+
+  // ⏱️ npm itself starts here, which takes some seconds on a busy computer.
+  it("passes for this repository", { timeout: 60_000 }, () => {
+    expect(packSmoke().ok).toBe(true);
   });
 });
